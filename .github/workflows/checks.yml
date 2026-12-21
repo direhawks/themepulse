@@ -1,0 +1,68 @@
+name: ThemePulse · regression
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: themepulse-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: Regression · sensorer og handlinger
+            tests: Demo.test_state Demo.test_energy
+          - check: Regression · editor og Masonry
+            tests: Demo.test_gallery Demo.test_responsive
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check repository layout and detect source
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s AGENTS.md
+          for card in EcoPulse WeatherPulse AutoPulse ClimatePulse HomePulse; do
+            grep -q "$card" README.md
+          done
+          if git ls-files | grep -E '(^|/)(dist|node_modules|__pycache__|playwright-report|test-results)(/|$)|(^|/)\.env($|\.)'; then
+            echo "::error::Private or generated files must not be committed."
+            exit 1
+          fi
+          if git ls-files | grep -Ev '^(README\.md|AGENTS\.md|\.gitignore|\.github/workflows/checks\.yml)$'; then
+            test -s scripts/build.mjs
+            test -s tests/test_demo.py
+            echo "source=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Repository setup only. No dashboard code to test yet."
+          fi
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.project.outputs.source == 'true'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and test the dashboard
+        if: steps.project.outputs.source == 'true'
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          set -euo pipefail
+          node scripts/build.mjs
+          python3 -m venv "$RUNNER_TEMP/test-environment"
+          source "$RUNNER_TEMP/test-environment/bin/activate"
+          python -m pip install playwright==1.62.0
+          python -m playwright install chromium
+          python tests/test_demo.py -v $TESTS
