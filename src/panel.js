@@ -90,7 +90,16 @@ class ThemePulseCard extends HTMLElement {
     };
   }
   getCardSize(){return 0;}
-  set hass(_) {} // Never read Home Assistant states or call services.
+  set hass(value) {
+    // Keep the current authenticated HA connection. No state or service access.
+    if(this.ha && this.ha.user?.id!==value?.user?.id) {
+      this.run++;
+      if(this.panel.open)this.panel.close();
+      this.report=null;
+      this.previous=null;
+    }
+    this.ha=value;
+  }
   setConfig(config) {
     this.size=clamp(number(config?.size,46),40,76);
     this.defaults={x:clamp(number(config?.x,38),0,100),y:clamp(number(config?.y,7),0,100)};
@@ -168,6 +177,8 @@ class ThemePulseCard extends HTMLElement {
   closed(){
     if(this.panel.open)return;
     this.run++;
+    this.report=null;
+    this.previous=null;
     this.draft=null;
     this.button.hidden=false;
     this.button.setAttribute('aria-expanded','false');
@@ -191,25 +202,29 @@ class ThemePulseCard extends HTMLElement {
     const status=this.panel.querySelector('#status');
     if(status){status.className='caption';status.textContent=text;}
   }
-  pref(){
+  source(){
+    return masonry(this).view?.themePulseExample===true?'demo':'masonry';
+  }
+  legacy(){
     const report=this.read('reference');
-    return report?.version===1 && Array.isArray(report.columns) && report.columns.length===3 &&
-      report.columns.every(c=>Array.isArray(c?.cards) && c.cards.every(item=>typeof item?.type==='string')) &&
-      report?.viewport && Number.isFinite(report?.maxHeight) && Array.isArray(report.warnings) ? report : null;
+    return validReference(report,this.source())?report:null;
   }
   menu(){
     this.run++;
+    this.report=null;
+    this.previous=null;
     if(this.hasAttribute('inline')||masonry(this).editing) {
       this.present('ThemePulse','<p>Placér knappen som det sidste selvstændige kort i din Masonry-visning. Luk redigering, før du kalibrerer.</p>',false);
       return;
     }
-    const saved=this.pref();
+    const saved=this.legacy();
     this.present('ThemePulse',`<div class="legend"><span>Temaer</span></div>
       <div class="stat">${svg('layout',24)}<div><b>Original</b><small>Dit nuværende dashboard</small></div>${svg('check')}</div>
-      <div class="legend"><span>På denne enhed</span></div>
+      <div class="legend"><span>Kalibrering</span></div>
       ${option('measure','Kalibrér dashboard','Mål kolonner, kort og ledig plads','pulse')}
-      ${saved?option('stored','Gemt måling',fmt(saved.maxHeight)+' px · '+dateLabel(saved.time),'clock'):''}
-      ${option('move','Flyt knappen','Træk den hen på en ledig plads','move')}
+      ${option('stored','Hent fra HA','Åbn den seneste måling, du har gemt på HA','save')}
+      ${saved?option('legacy','Tidligere lokal måling',fmt(saved.maxHeight)+' px · '+dateLabel(saved.time),'clock'):''}
+      ${option('move','Flyt knappen','Placeringen gælder kun på denne enhed','move')}
       <p class="caption">Hold knappen inde for at måle direkte.</p>`,false);
   }
   move(){
@@ -248,7 +263,7 @@ class ThemePulseCard extends HTMLElement {
         if(signature!==last){last=signature;since=now;}
         if(report && now-since>=720){
           report.time=new Date().toISOString();
-          this.result(report,false);return;
+          this.result(report);return;
         }
         if(now-start>6500)throw new Error('Kortene er ikke færdige med at indlæse eller skifter stadig størrelse. Vent lidt og prøv igen.');
       }
@@ -260,8 +275,12 @@ class ThemePulseCard extends HTMLElement {
   problem(reason){
     this.present('Måling afbrudt',`<p>${clean(reason)}</p>${action('measure','Prøv igen','redo','primary wide')}`);
   }
-  result(r,stored){
+  result(r,origin='new'){
     this.report=r;
+    this.origin=origin;
+    this.previous=null;
+    const stored=origin!=='new';
+    const remote=origin==='saved'||origin==='loaded';
     const {columns:cols,viewport:v}=r;
     const three=cols.length===3;
     const screen=screenArea();
@@ -272,10 +291,16 @@ class ThemePulseCard extends HTMLElement {
     const rows=cols.map(rowsFor);
     const count=rows.reduce((n,list)=>n+list.length,0);
     const tips=[...r.warnings];
-    if(changed)tips.unshift('Den gemte måling er fra en anden skærmstørrelse eller zoom.');
+    if(changed)tips.unshift('Målingen er fra en anden skærmstørrelse eller zoom. De oprindelige mål er bevaret.');
     const table=cols.map((c,i)=>`<table><caption>${label(i)} · ${fmt(c.width)} px bred</caption><thead><tr><th>Kort</th><th>Top</th><th>Højde</th><th>Afstand</th></tr></thead>
       <tbody>${rows[i].map(item=>`<tr><td>${clean(item.type)}</td><td>${fmt(item.y)}</td><td>${fmt(item.height)}</td><td>${item.gap===null?'–':fmt(item.gap)}</td></tr>`).join('')}</tbody></table>`).join('');
-    const heading=(stored?'Gemt måling':'Kalibrering')+(r.source==='demo'?' · Testkort':'');
+    const heading=({new:'Kalibrering',saved:'Gemt på HA',loaded:'Hentet fra HA',legacy:'Lokal måling'})[origin]+(r.source==='demo'?' · Testkort':'');
+    const caption={
+      new:'Gem målingen i Home Assistant, og hent den med samme bruger på en anden enhed.',
+      saved:'Åbn ThemePulse på din Mac med samme HA-bruger, og vælg Hent fra HA.',
+      loaded:'Vælg JSON-fil for at hente den oprindelige måling på denne enhed.',
+      legacy:'Denne måling ligger i browseren. Vælg Gem på HA for at overføre den til din HA-bruger.'
+    }[origin];
     this.present(heading,`<div class="hero"><div><strong>${fmt(r.maxHeight)} <small>px</small></strong><span class="minor">${three?'Maks. temahøjde':'Højde i denne visning'}</span></div>
       <div class="secondary">${fmt(v.width)} × ${fmt(v.height)}<span class="minor">CSS-pixels · ${count} kort${v.scale!==1?' · '+fmt(round(v.scale*100))+' % zoom':''}</span></div></div>
       <div class="row">${cols.map((c,i)=>`<div class="col ${c.height===max?'best':''}"><small>${label(i)}</small><b>${fmt(c.height)} px</b>
@@ -284,8 +309,81 @@ class ThemePulseCard extends HTMLElement {
       ${tips.map(t=>`<p class="notice">${clean(t)}</p>`).join('')}
       <details><summary>Vis kortmål og mellemrum</summary>${table}<p class="caption">Alle mål er i CSS-pixels fra skærmens top. Der er afsat ${fmt(r.bottomReserve)} px til bundafstand.</p></details>
       <div class="foot">${action('copy','Kopiér mål','copy')}${action('file','JSON-fil','save')}
-      ${three&&!stored?action('store',this.pref()?'Erstat måling':'Gem måling','check','primary'):action('measure','Mål igen','redo','primary')}</div>
-      <p class="caption">${stored?'Gemt i denne browser · '+dateLabel(r.time):'Mål, korttyper og tidspunkt. Ingen entiteter eller sensorværdier.'}</p>`);
+      ${origin==='saved'?action('done','Færdig','check','primary'):
+        three&&!remote?action('store','Gem på HA','check','primary'):action('measure','Mål igen','redo',remote?'':'primary')}</div>
+      <p class="caption">${stored?dateLabel(r.time)+' · ':''}${three?caption:'Der skal være tre kolonner for at gemme målingen.'}</p>`);
+    if(origin==='loaded')this.panel.querySelector('[data-do="file"]').classList.add('primary');
+  }
+  active(ticket){
+    return ticket===this.run && this.panel.open && this.isConnected;
+  }
+  async loadReference(){
+    const ticket=++this.run;
+    this.present('Hent fra HA','<p role="status">Henter din måling…</p>');
+    try{
+      const data=await referenceRequest(this.ha);
+      if(!this.active(ticket))return;
+      if(data===null){
+        this.present('Ingen måling på HA',`<p>Vælg Gem på HA på tabletten. Kontrollér, at begge enheder bruger samme Home Assistant-bruger.</p>
+          ${action('stored','Hent igen','redo','primary wide')}`);
+        return;
+      }
+      if(!validReference(data,this.source()))throw Error('invalid');
+      this.result(data,'loaded');
+    }catch(error){
+      if(!this.active(ticket))return;
+      const message=error?.message==='invalid'?'Den gemte måling har et ukendt format.':'Kontrollér forbindelsen til Home Assistant, og prøv igen.';
+      this.present('Kunne ikke hente',`<p>${message}</p>${action('stored','Prøv igen','redo','primary wide')}`);
+    }
+  }
+  checkLayout(){
+    if(this.origin==='legacy')return true;
+    try{
+      const {time,...snapshot}=this.report;
+      if(this.origin==='new' && sameReference(geometry(this),snapshot))return true;
+    }catch{}
+    this.problem('Layoutet har ændret sig. Mål igen for at gemme de aktuelle mål.');
+    return false;
+  }
+  async saveReference(replace){
+    const candidate=this.report;
+    if(!['new','legacy'].includes(this.origin)||!validReference(candidate,this.source())){
+      this.problem('Mål dashboardet igen, før du gemmer.');return;
+    }
+    if(!this.checkLayout())return;
+    const ticket=++this.run;
+    this.present('Gem på HA','<p role="status">Kontrollerer målingen på Home Assistant…</p>');
+    try{
+      const current=await referenceRequest(this.ha);
+      if(!this.active(ticket))return;
+      if(current!==null && !validReference(current,this.source()))throw Error('invalid');
+      if(!sameReference(current,candidate)){
+        // Read again after confirmation so an intervening change is shown first.
+        if(current!==null && (!replace||!sameReference(this.previous,current))){
+          this.previous=current;
+          const describe=r=>fmt(r.viewport.width)+' × '+fmt(r.viewport.height)+' px · '+dateLabel(r.time);
+          this.present('Erstat målingen på HA?',`<p>Din HA-bruger har allerede en måling. Begge enheder vil se den nye, hvis du erstatter den.</p>
+            <div class="notice">På HA · ${describe(current)}</div>
+            <div class="stat">Ny måling · ${describe(candidate)}</div>
+            <div class="foot">${action('review','Annuller')}${action('replace','Erstat måling','check','primary')}</div>`);
+          return;
+        }
+        if(!this.checkLayout())return;
+        this.present('Gem på HA','<p role="status">Gemmer og kontrollerer målingen…</p>');
+        await referenceRequest(this.ha,candidate);
+        if(!this.active(ticket))return;
+        const verified=await referenceRequest(this.ha);
+        if(!this.active(ticket))return;
+        if(!validReference(verified,this.source()) || !sameReference(verified,candidate))throw Error('mismatch');
+      }
+      this.result(candidate,'saved');
+    }catch(error){
+      if(!this.active(ticket))return;
+      const message=error?.message==='invalid'?'Det eksisterende format er ukendt. Målingen på HA er bevaret.':
+        'Home Assistant har ikke bekræftet denne måling. Kontrollér forbindelsen, og prøv igen.';
+      this.present('Kunne ikke bekræfte',`<p role="alert">${message}</p>
+        <div class="foot">${action('review','Vis måling')}${action('store','Prøv igen','redo','primary')}</div>`);
+    }
   }
   async exportData(mode){
     const text=JSON.stringify(this.report,null,2);
@@ -315,7 +413,7 @@ class ThemePulseCard extends HTMLElement {
   execute(command){
     switch(command){
       case 'menu':this.menu();break;
-      case 'close':case 'cancel':this.panel.close();break;
+      case 'close':case 'cancel':case 'done':this.panel.close();break;
       case 'measure':this.measure();break;
       case 'move':this.move();break;
       case 'place':{
@@ -328,23 +426,15 @@ class ThemePulseCard extends HTMLElement {
         }
         break;
       }
-      case 'stored':{
-        const r=this.pref();
-        if(r)this.result(r,true);else this.menu();
+      case 'legacy':{
+        const r=this.legacy();
+        if(r)this.result(r,'legacy');else this.menu();
         break;
       }
-      case 'store':{
-        try{
-          const now=geometry(this);
-          const {time,...snapshot}=this.report;
-          if(!now||now.columns.length!==3||JSON.stringify(now)!==JSON.stringify(snapshot)){
-            this.problem('Layoutet har ændret sig. Mål igen for at gemme de aktuelle mål.');return;
-          }
-          if(this.write('reference',this.report))this.result(this.report,true);
-          else this.say('Lokal lagring er blokeret. Kopiér målene eller hent filen i stedet.');
-        }catch{this.problem('Layoutet er ikke klart. Mål igen, når visningen er stabil.');}
-        break;
-      }
+      case 'stored':this.loadReference();break;
+      case 'store':this.saveReference(false);break;
+      case 'replace':this.saveReference(true);break;
+      case 'review':this.result(this.report,this.origin);break;
       case 'file':case 'copy':this.exportData(command);break;
     }
   }
