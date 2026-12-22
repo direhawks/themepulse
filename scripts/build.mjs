@@ -34,6 +34,9 @@ const PRESETS=${JSON.stringify(presets)};
 const PIXEL_FONT=${JSON.stringify(font)};
 /* ${read('themes/72/media/fonts/OFL.txt')} */
 ${read('src/mix.js')}
+const SYMBOLS=${read('themes/_shared/media/icons/symbols.json')};
+${read('src/icons.js')}
+${read('src/surfaces.js')}
 ${read('src/profiles.js')}
 ${read('src/mixer.js')}
 ${read('src/selector.js')}

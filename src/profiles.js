@@ -62,34 +62,15 @@ function cardKey(card,cfg){
   for(const c of JSON.stringify(fields))h=Math.imul(h^c.charCodeAt(0),16777619);
   return card.localName+'-'+(h>>>0).toString(36);
 }
-function iconCSS(p){
-  if(!p?.icons)return '';
-  const pixelRules=Object.entries(p.icons).map(([name,url])=>{
-    const selector=['unknown','unavailable'].includes(name)?'[data-state='+name+']':
-      ['on','off'].includes(name)?'[data-kind=light][data-state='+name+']':
-      ['locked','unlocked'].includes(name)?'[data-kind=lock][data-state='+name+']':
-      '[data-kind='+name+']:not([data-state=unknown],[data-state=unavailable])';
-    const target='.tile'+selector+' .icon:has(ha-icon)';
-    return `${target}{background:url("${url}") center/contain no-repeat!important}${target} ha-icon{opacity:0}`;
-  }).join('');
-  return `${pixelRules}
-    .tile[data-kind=theme] .icon:has(ha-icon){background:${p.accent} url("${p.mark}") center/contain no-repeat}
-    .tile[data-kind=theme] .icon:has(ha-icon) ha-icon{opacity:0}
-    ${['61','62'].includes(p.id)?'.tile:not(.row):is([data-kind=lock],[data-kind=theme],[data-kind=alarm]) .icon{border-radius:17%;box-shadow:0 3px 4px #0005,inset 0 -3px #714220;background-color:'+p.accent+';color:#362513}':''}
-    ${['64','66','68'].includes(p.id)?'.tile .icon{border-radius:50%;background-color:'+p.accent+'17}':''}
-    ${Number(p.id)>=72?`.icon{image-rendering:pixelated}.tile[data-kind=theme] .icon{background:url("${p.mark}") center/contain no-repeat!important}
-    .tile[data-kind=theme] .icon>*{opacity:0}`:''}
-  `;
-}
 function clockCSS(p){
   if(!p)return '';
   return `.clock-location,.clock-location *{color:${p.alt}!important}.clock-time,.clock-date{color:${p.id==='72'?p.accent:p.ink}!important}
     ${Number(p.id)>=72?'.clock-time{display:inline-block;vertical-align:top;line-height:1;transform:scaleX(.78);font-family:ThemePulsePixel,monospace!important;letter-spacing:-.03em}':''}`;
 }
-function profileCSS(profile,type){
+function profileCSS(profile,type,cfg){
   const {surface,icons,clock}=cardDesign(type,profile);
   const home=type==='homepulse-card';
-  return surfaceCSS(surface,type)+surfaceExtras(type,profile.mix,surface)+(home?iconCSS(icons)+clockCSS(clock):'');
+  return surfaceCSS(surface,type)+surfaceExtras(type,profile.mix,surface)+(home?iconCSS(icons,cfg)+clockCSS(clock):'');
 }
 function surfaceCSS(p,type){
   if(!p)return '';
@@ -114,21 +95,25 @@ function surfaceCSS(p,type){
     .tile:not([data-kind=clock]){background:${p.tile||p.panel}!important;border-radius:${p.s}!important;
       border-color:${p.alt.slice(0,7)}26!important;box-shadow:inset 0 1px ${p.ink}0c}
     .name{color:${p.ink}!important}
+    .tile:not(.row) .labels .name{font-size:min(var(--name),max(11px,17cqi))}
+    .tile:not(.row) .labels .state{font-size:min(var(--second),max(10px,16cqi))}
+    .tile[data-kind=clock]{box-shadow:none!important;border-color:transparent!important;background:transparent!important}
+    .tile[data-kind=light] .state,.tile[data-kind=volume] .state{color:${p.ink}!important}
+    .tile[data-kind=light][data-state=on] .state{color:${p.accent}!important}
+    .tile:is([data-state=unknown],[data-state=unavailable]) .state{color:${p.bad}!important}
     .slider{--rail:color-mix(in srgb,${p.ink} 15%,${p.panel})!important;--fill:${p.accent}!important;--thumb:${p.ink}!important}
     .tile[data-kind=light] .icon{color:${p.accent.slice(0,7)}!important}
     .tile[data-state=off] .icon{color:var(--dim)!important}
     .tile[data-kind=theme] .state{color:${p.accent}!important}
     ${['65','69'].includes(p.id)?'.tile:not(.row){box-shadow:inset 0 -2px '+p.accent+'87}':''}
-    ${retro?`.tile:not(.row){box-shadow:inset 0 2px ${p.ink}33,inset 0 -4px #0005}
+    ${retro?`.tile:not(.row,[data-kind=clock]){box-shadow:inset 0 2px ${p.ink}33,inset 0 -4px #0005}
     .tile .slider{--track-radius:1px!important}
     .tile .slider::-webkit-slider-runnable-track{background:repeating-linear-gradient(90deg,transparent 0 6px,${p.panel} 6px 8px),linear-gradient(90deg,var(--fill) var(--progress),var(--rail) var(--progress))}
-    ${p.id==='72'&&!p.override&&(!p.tile||p.tile.length===7)?'.tile:not(.row){background:linear-gradient(#59483c,#40372f)!important}':''}
-    ${p.id==='75'?'.tile{box-shadow:inset 0 3px '+p.accent+'!important}':''}
+    ${p.id==='72'&&!p.override&&(!p.tile||p.tile.length===7)?'.tile:not(.row,[data-kind=clock]){background:linear-gradient(#59483c,#40372f)!important}':''}
+    ${p.id==='75'?'.tile:not([data-kind=clock]){box-shadow:inset 0 3px '+p.accent+'!important}':''}
     ${p.id==='76'?'.slider::-webkit-slider-thumb{border-radius:50%;background:#ff6b5c;width:16px}':''}`:''}
   `;
-  if(type==='autopulse-card')return !p.sky?base:base+`.ap .stage{background:linear-gradient(90deg,${p.panel},transparent 60%),url("${p.sky}") center/cover!important}.ap .control{border-radius:${p.s}!important}`;
-  if(type==='climatepulse-card')return base+`.panel,.compact{background:${p.panel}!important;color:${p.ink}!important}.stage{background:radial-gradient(ellipse at top,${p.alt.slice(0,7)}28,transparent 74%)}`;
-  return base+`ha-card{background:linear-gradient(155deg,${p.bg},${p.panel})!important}`;
+  return base+appSurface(p,type);
 }
 const defaultPack=()=>({version:1,active:'original',original:null,custom:[]});
 function checkPack(p){
@@ -210,7 +195,7 @@ class ThemeCatalog {
   }
   reset(card,r){
     if(r.sheet)card.shadowRoot.adoptedStyleSheets=card.shadowRoot.adoptedStyleSheets.filter(s=>s!==r.sheet);
-    r.sheet=null;r.css='';
+    r.sheet=null;r.css='';r.pack=null;
     if(r.last!==r.live&&configOf(card)===r.last){card.setConfig(r.live);r.last=configOf(card)}
     card.setThemePulseState?.(false);
   }
@@ -243,7 +228,8 @@ class ThemeCatalog {
     const profile=resolveProfile(this.pack);
     const {snapshot}=profile;
     const editing=masonry(this.view).editing;
-    this.setBackdrop(editing?'':backdrop(profile.mix));
+    this.setBackdrop(editing?'':profile.mix?backdrop(profile.mix):
+      profile.paint?'linear-gradient(150deg,'+profile.paint.bg+','+profile.paint.panel+')':'');
     if(Number(cardDesign('homepulse-card',profile).clock?.id)>=72&&!this.pixelFont){
       this.pixelFont=new FontFace('ThemePulsePixel','url(data:font/ttf;base64,'+PIXEL_FONT+')');
       this.pixelFont.load().then(f=>document.fonts.add(f)).catch(()=>{});
@@ -255,7 +241,8 @@ class ThemeCatalog {
       if(!sameReference(visual(next),visual(r.last))){
         card.setConfig(next);r.last=configOf(card);
       }
-      const css=profileCSS(profile,card.localName);
+      const css=r.pack===this.pack&&r.css!==undefined?r.css:profileCSS(profile,card.localName,configOf(card));
+      r.pack=this.pack;
       if(css&&!r.sheet){
         r.sheet=new CSSStyleSheet();
         card.shadowRoot.adoptedStyleSheets=[...card.shadowRoot.adoptedStyleSheets,r.sheet];
