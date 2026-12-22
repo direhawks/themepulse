@@ -137,44 +137,103 @@ function resolveProfile(pack){
   const paint=custom?.colors?{...(preset||PRESETS[0]),...Object.fromEntries(paletteKeys.map(k=>[k,custom.colors[k]]))}:preset;
   const mix=custom?.mix;
   const colors=custom?.colors?paint:null;
-  return {paint:colors||presetFor(mix?.palette)||preset||presetFor(mix?.['homepulse-card']),base:preset,colors,mix,snapshot:custom?.snapshot??(pack.active==='original'?pack.original:null)};
+  return {paint:colors||presetFor(mix?.palette)||preset||presetFor(mix?.['homepulse-card']),base:preset,colors,mix,snapshot:custom?.snapshot};
+}
+// A Masonry rebuild can replace the whole view while its selection is saving.
+// The replacement must wait for the same user's pending write before loading.
+const editResets=new Map();
+function livePack(value){
+  if(value==null)return defaultPack();
+  if(!checkPack(value))throw Error('invalid');
+  // v1.3 stored a frozen Original and used "live" for the current dashboard.
+  return {...value,active:value.active==='live'?'original':value.active,original:null};
 }
 class ThemeCatalog {
   constructor(view,ha){
     this.view=view;this.ha=ha;this.path=location.pathname;
     this.key='themepulse.themes.v1.'+this.path;
     this.pack=defaultPack();this.records=new Map();
-    this.changed=()=>{clearTimeout(this.timer);this.timer=setTimeout(()=>this.apply(),120)};
-    this.ready=this.load().catch(()=>{this.failed=true});
+    this.scope=JSON.stringify([ha.user.id,this.key]);
+    this.editing=false;
+    this.changed=()=>{
+      if(this.checkEditing())return;
+      clearTimeout(this.timer);
+      this.timer=setTimeout(()=>this.apply(),120);
+    };
     this.observer=new MutationObserver(this.changed);
     this.observe();
+    this.ready=this.load().catch(()=>{this.failed=true});
     this.changed();
-    this.initial=setTimeout(async()=>{
-      await this.ready;
-      if(this.closed||this.failed||this.busy||this.pack.original!==null||masonry(view).editing||
-        !view.isConnected||!pulseList(view).some(c=>c.setThemePulseState))return;
-      try{await this.update(()=>{})}catch{this.failed=true}
-    },1500);
+    // Some HA versions only update a JS property when toggling edit mode.
+    this.watchEdit=setInterval(()=>{
+      if(!view.isConnected||this.path!==location.pathname)this.dispose();
+      else if(this.editing||this.busy||this.pack.active!=='original')this.checkEditing();
+    },300);
     this.onFocus=()=>{if(!view.isConnected)this.dispose();else if(!this.busy&&!openController?.panel.open)this.load().catch(()=>{this.failed=true})};
     window.addEventListener('focus',this.onFocus);
+  }
+  isEditing(){
+    return masonry(this.view).editing||!!this.view._lovelace?.editMode||
+      this.view.hasAttribute('edit-mode')||[...this.records.keys()].some(c=>c.isConnected&&c.editMode===true);
+  }
+  checkEditing(){
+    if(this.closed||this.editing===this.isEditing())return false;
+    this.apply();
+    return true;
+  }
+  selectOriginal(){
+    this.pack={...this.pack,active:'original'};
+    if(editResets.has(this.scope))return;
+    this.sequence++;
+    const {scope,ha,key}=this;
+    const save=async()=>{
+      if(this.writing)await this.writing.catch(()=>{});
+      // Read the latest list so an edit never republishes a stale local copy.
+      let current=await referenceRequest(ha,undefined,key);
+      const next=livePack(current);
+      if(next.active!=='original'){
+        next.active='original';
+        await referenceRequest(ha,next,key);
+        const stored=await referenceRequest(ha,undefined,key);
+        if(!sameReference(stored,next))throw Error('verify');
+        current=stored;
+      }
+      this.raw=current;
+      this.pack=next;
+      this.failed=false;
+    };
+    const pending=save().catch(()=>{this.failed=true;this.retryOriginal=true})
+      .finally(()=>editResets.delete(scope));
+    editResets.set(scope,pending);
   }
   observe(){
     this.observer.disconnect();
     const root=this.view.shadowRoot||this.view;
     const watch=node=>{
-      this.observer.observe(node,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+      this.observer.observe(node,{childList:true,subtree:true,attributes:true,attributeFilter:['class','edit-mode']});
       node.querySelectorAll('hui-vertical-stack-card,hui-horizontal-stack-card,hui-card').forEach(el=>{
         if(el.shadowRoot)watch(el.shadowRoot);
       });
     };
     watch(root);
+    if(root!==this.view)this.observer.observe(this.view,{attributes:true,attributeFilter:['edit-mode']});
+    for(const card of this.records.keys()){
+      const surface=card.shadowRoot.querySelector('ha-card');
+      if(surface)this.observer.observe(surface,{attributes:true,attributeFilter:['class']});
+    }
   }
   async load(){
     const sequence=this.sequence=(this.sequence||0)+1;
+    if(this.retryOriginal){
+      this.retryOriginal=false;
+      this.selectOriginal();
+    }
+    await editResets.get(this.scope);
+    if(this.retryOriginal)throw Error('offline');
     const value=await referenceRequest(this.ha,undefined,this.key);
     if(this.closed||this.busy||sequence!==this.sequence)return;
-    if(value!=null&&!checkPack(value))throw Error('invalid');
-    this.raw=value;this.pack=value??defaultPack();this.failed=false;
+    if(editResets.has(this.scope))return;
+    this.pack=livePack(value);this.raw=value;this.failed=false;
     this.apply();
   }
   scan(){
@@ -189,14 +248,14 @@ class ThemeCatalog {
       if(!old||old.last!==cfg)this.records.set(card,{key,live:cfg,last:cfg,sheet:old?.sheet});
     }
   }
-  snapshot(live=false){
+  snapshot(){
     this.scan();
-    return Object.fromEntries([...this.records].map(([card,r])=>[r.key,visual(live?r.live:configOf(card))]));
+    return Object.fromEntries([...this.records].map(([card,r])=>[r.key,visual(configOf(card))]));
   }
   reset(card,r){
     if(r.sheet)card.shadowRoot.adoptedStyleSheets=card.shadowRoot.adoptedStyleSheets.filter(s=>s!==r.sheet);
     r.sheet=null;r.css='';r.pack=null;
-    if(r.last!==r.live&&configOf(card)===r.last){card.setConfig(r.live);r.last=configOf(card)}
+    if(r.last!==r.live&&configOf(card)===r.last){card.setConfig(r.live);r.live=r.last=configOf(card)}
     card.setThemePulseState?.(false);
   }
   setBackdrop(value){
@@ -214,7 +273,7 @@ class ThemeCatalog {
   }
   dispose(){
     this.setBackdrop('');
-    clearTimeout(this.initial);
+    clearInterval(this.watchEdit);
     this.closed=true;this.observer.disconnect();clearTimeout(this.timer);
     window.removeEventListener('focus',this.onFocus);
     for(const [c,r] of this.records)this.reset(c,r);
@@ -223,11 +282,14 @@ class ThemeCatalog {
   apply(){
     if(this.closed)return;
     if(!this.view.isConnected||this.path!==location.pathname){this.dispose();return}
-    this.observe();
     this.scan();
+    this.observe();
+    const wasEditing=this.editing;
+    this.editing=this.isEditing();
+    if(this.editing&&(!wasEditing||this.pack.active!=='original'))this.selectOriginal();
     const profile=resolveProfile(this.pack);
     const {snapshot}=profile;
-    const editing=masonry(this.view).editing;
+    const editing=this.editing;
     this.setBackdrop(editing?'':profile.mix?backdrop(profile.mix):
       profile.paint?'linear-gradient(150deg,'+profile.paint.bg+','+profile.paint.panel+')':'');
     if(Number(cardDesign('homepulse-card',profile).clock?.id)>=72&&!this.pixelFont){
@@ -235,8 +297,8 @@ class ThemeCatalog {
       this.pixelFont.load().then(f=>document.fonts.add(f)).catch(()=>{});
     }
     for(const [card,r] of this.records){
-      if(editing){this.reset(card,r);continue}
-      const saved=snapshot?.[r.key];
+      if(editing||this.pack.active==='original'){this.reset(card,r);continue}
+      const saved=profile.mix?.[card.localName]==='original'?null:snapshot?.[r.key];
       const next=saved?restoreVisual(r.live,saved):r.live;
       if(!sameReference(visual(next),visual(r.last))){
         card.setConfig(next);r.last=configOf(card);
@@ -252,21 +314,24 @@ class ThemeCatalog {
     }
   }
   async update(fn){
-    if(this.busy||this.closed||this.failed)throw Error('busy');
-    clearTimeout(this.initial);
+    await editResets.get(this.scope);
+    if(this.busy||this.closed||this.failed||this.isEditing())throw Error('busy');
     this.busy=true;
     try{
       const ha=this.ha;
       const latest=await referenceRequest(ha,undefined,this.key);
       if(this.closed||!sameReference(latest,this.raw))throw Error('conflict');
       const pack=structuredClone(this.pack);
-      if(pack.original===null)pack.original=this.snapshot(true);
       fn(pack);
       if(!checkPack(pack))throw Error('invalid');
-      await referenceRequest(ha,pack,this.key);
+      if(this.isEditing())throw Error('busy');
+      this.writing=referenceRequest(ha,pack,this.key);
+      await this.writing;
+      if(this.isEditing()||editResets.has(this.scope)){this.selectOriginal();return}
       if(!sameReference(pack,await referenceRequest(ha,undefined,this.key)))throw Error('verify');
+      if(this.isEditing()||editResets.has(this.scope)){this.selectOriginal();return}
       this.raw=this.pack=pack;
-    }finally{this.busy=false}
+    }finally{this.busy=false;this.writing=null}
   }
 }
 function catalogFor(anchor,ha){

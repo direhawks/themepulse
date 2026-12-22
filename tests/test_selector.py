@@ -22,7 +22,7 @@ class Selector(unittest.TestCase):
                 entity:'sensor.private',tap_action:{data:{color:'#cccccc'}}}]}]};
               anchor.setConfig=c=>anchor.cfg=c;
               anchor.setThemePulseState=v=>anchor.active=v;
-              window.saved=null;
+              window.saved={version:1,active:'live',original:{},custom:[]};
               anchor.hass={user:{id:'demo'},callWS:async m=>{
                 if(!m.key.startsWith('themepulse.themes.v1.'))throw Error();
                 if(m.type==='frontend/get_user_data')return {value:structuredClone(saved)};
@@ -73,23 +73,45 @@ class Selector(unittest.TestCase):
             p.locator("dialog[open] #editTheme").click()
             expect(p.locator('[data-part="wallOpacity"]')).to_have_value("50")
             p.locator('dialog[open] .close').click()
-            p.evaluate("anchor.setConfig({...anchor.cfg,background_color:'#879abc'})")
-            choose("original")
-            self.assertFalse(p.evaluate("anchor.active"))
+            p.evaluate("document.querySelector('#columns').classList.add('edit-mode')")
+            p.wait_for_function("!anchor.active && saved.active==='original'")
             self.assertEqual(wall.evaluate("el=>el.style.backgroundImage"), "")
-            self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#123456")
-            choose("live")
-            self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#879abc")
+            p.evaluate("""() => {
+              anchor.setConfig({...anchor.cfg,background_color:'#879abc'});
+              document.querySelector('#columns').classList.remove('edit-mode');
+              window.dispatchEvent(new Event('focus'));
+            }""")
             menu()
+            expect(p.locator("dialog[open] [data-pick=original]")).to_have_attribute("aria-pressed","true")
+            expect(p.locator("dialog[open] [data-pick=live], #originalTheme")).to_have_count(0)
             expect(p.locator("dialog[open] [data-pick^=u]")).to_have_text("Aften <test>")
-            p.locator("#originalTheme").click()
-            p.locator("#replaceOriginal").click()
-            p.wait_for_function("saved.active==='original'")
+            self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#879abc")
+            p.locator("dialog[open] #saveTheme").click()
+            p.locator("#themeName").fill("Efter redigering")
+            p.locator("#personal button").click()
+            p.wait_for_function("saved.custom.length===2 && anchor.active")
+            self.assertIsNone(p.evaluate("saved.original"))
+            wall.evaluate("el=>el.lovelace={editMode:true}")
+            p.wait_for_function("saved.active==='original' && !anchor.active")
+            p.evaluate("anchor.setConfig({...anchor.cfg,background_color:'#234567'})")
+            wall.evaluate("el=>el.lovelace.editMode=false")
+            choose(p.evaluate("saved.custom[1].id"))
+            self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#879abc")
+            choose("original")
+            self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#234567")
+            # Legacy snapshots must never override the real dashboard, even on focus.
+            p.evaluate("""() => {
+              saved.original=saved.custom[1].snapshot;
+              window.dispatchEvent(new Event('focus'));
+            }""")
+            menu()
+            self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#234567")
+            p.locator("dialog[open] .close").click()
             choose("75")
             choose("original")
-            self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#879abc")
+            self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#234567")
             self.assertEqual(p.evaluate("anchor.cfg.groups[0].items[0].tap_action.data.color"), "#cccccc")
-            self.assertEqual(p.evaluate("saved.custom.length"), 1)
+            self.assertEqual(p.evaluate("saved.custom.length"), 2)
             browser.close()
 
     def test_artwork_for_configured_images_and_states(self):
