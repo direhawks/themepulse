@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThemePulse · Prøv kalibreringen</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #e7ebee; color: #233344; font: 15px/1.35 system-ui, sans-serif }
+    header {
+      display: grid;
+      grid-template-columns: 1fr 1.65fr 1fr;
+      gap: 12px;
+      align-items: center;
+      height: max(86px, 14vh);
+      padding: 6px clamp(12px, 2vw, 36px);
+      background: #fff;
+      border-bottom: 1px solid #cbd4db;
+    }
+    h1 { margin: 0; font-size: clamp(14px, 1.8vw, 22px); font-weight: 650 }
+    p { margin: 0; font-size: clamp(12px, 1.25vw, 15px); color: #485968 }
+    .guide { justify-self: end; width: 66%; }
+    .guide strong { display: block; color: #203245 }
+    @media (max-width: 720px) {
+      header { grid-template-columns: 30% 1fr; gap: 4px 12px; height: max(124px, 16vh) }
+      .guide { width: 77%; }
+      header p:last-child { grid-column: 1/-1 }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ThemePulse<br>Prøvevisning</h1>
+    <p class="guide"><strong>Tryk for at åbne menuen.</strong>Hold knappen inde for at kalibrere.</p>
+    <p>Her måler du kun testkort. Mål dit eget dashboard i Home Assistant på tabletten.</p>
+  </header>
+  <hui-masonry-view></hui-masonry-view>
+  <script>
+    /* CARD_CODE */
+  </script>
+  <script>
+    // A flat, offline layout fixture. No Home Assistant connection or entity data.
+    const view = document.querySelector("hui-masonry-view");
+    view.lovelace = { editMode: false };
+    view.themePulseExample = true;
+    const root = view.attachShadow({ mode: "open" });
+    root.innerHTML = `
+      <style>
+        :host { display: block; padding-top: 4px; --usable: max(385px, calc(100vh - max(86px, 14vh) - 14px)) }
+        @media (max-width: 720px) {
+          :host { --usable: max(385px, calc(100vh - max(124px, 16vh) - 14px)) }
+        }
+        #columns { display: flex; margin: 0 4px }
+        .column { flex: 1 0 0; min-width: 0; display: flow-root }
+        .column > :not([hidden]) { display: block; margin: var(--masonry-view-card-margin, 4px 4px 8px) }
+      </style>
+      <div id="columns"></div>`;
+    const columns = root.getElementById("columns");
+    const layout = [
+      [["Weather", "Vejr", 28], ["Climate", "Klima", 33], ["Home", "Lydstyrke", 10],
+       ["Home", "Musikvalg", 10], ["Home", "Afspiller", 16]],
+      [["Home", "Ur", 15], ["Home", "Genveje", 13], ["Home", "Lys", 42],
+       ["Home", "Enheder", 18], ["Home", "Kameraer", 12]],
+      [["Auto", "Bil", 31], ["Eco", "Energi", 46], ["Home", "Affald", 17]]
+    ];
+    function addCard(column, tag) {
+      const wrapper = document.createElement("hui-card");
+      wrapper.config = { type: "custom:" + tag };
+      const card = document.createElement(tag);
+      if (tag === "themepulse-card") card.setConfig(wrapper.config);
+      wrapper.append(card);
+      column.append(wrapper);
+      return card;
+    }
+    for (const [index, cards] of layout.entries()) {
+      const column = document.createElement("div");
+      column.className = "column";
+      columns.append(column);
+      for (const [app, title, units] of cards) {
+        const host = addCard(column, app.toLowerCase() + "pulse-card");
+        host.attachShadow({ mode: "open" }).innerHTML = `
+          <style>
+            :host { display: block; height: calc(var(--usable) * ${units / 100} - 8px) }
+            ha-card {
+              box-sizing: border-box; height: 100%; display: flex; align-items: center;
+              justify-content: space-between; gap: 6px; padding: 6px clamp(8px, 1.8vw, 24px);
+              border: 1px solid #ccd5dc; background: #f9fbfc; border-radius: 8px;
+              font-size: clamp(12px, 1.5vw, 18px); font-weight: 550; overflow-wrap: anywhere;
+            }
+            small { color: #596a78; font: 400 clamp(11px, 1.1vw, 14px)/1.3 system-ui, sans-serif }
+            @media (max-width: 680px) { small { display: none } }
+          </style>
+          <ha-card>${title}<small>${app}Pulse</small></ha-card>`;
+      }
+      if (index === 0) {
+        const hidden = addCard(column, "homepulse-card");
+        hidden.parentElement.hidden = true;
+      }
+    }
+    addCard(columns.lastElementChild, "themepulse-card");
+    view.cards = [...columns.querySelectorAll("hui-card")];
+  </script>
+</body>
+</html>
