@@ -34,6 +34,8 @@ class Selector(unittest.TestCase):
             }""")
 
             def menu():
+                # Native dialog close events remove the previous controller asynchronously.
+                expect(p.locator("themepulse-card")).to_have_count(0)
                 p.evaluate("show()")
                 p.locator("dialog[open] #newTheme").wait_for()
 
@@ -79,7 +81,7 @@ class Selector(unittest.TestCase):
             choose("live")
             self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#879abc")
             menu()
-            expect(p.locator("[data-pick^=u]")).to_have_text("Aften <test>")
+            expect(p.locator("dialog[open] [data-pick^=u]")).to_have_text("Aften <test>")
             p.locator("#originalTheme").click()
             p.locator("#replaceOriginal").click()
             p.wait_for_function("saved.active==='original'")
