@@ -1,0 +1,13 @@
+{
+  "id": "67",
+  "name": "Perle",
+  "bg": "#282a2d",
+  "panel": "#212327",
+  "accent": "#e8ebf1",
+  "alt": "#dce6f3",
+  "ink": "#f3f5f7",
+  "bad": "#ff9994",
+  "ok": "#bce3cf",
+  "r": "16px",
+  "s": "9px"
+}

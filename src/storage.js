@@ -45,11 +45,11 @@ function sameReference(a,b) {
   return keys.length===Object.keys(b).length && keys.every(k=>Object.hasOwn(b,k)&&sameReference(a[k],b[k]));
 }
 
-async function referenceRequest(ha,value) {
+async function referenceRequest(ha,value,key=REFERENCE_KEY) {
   if(!ha?.callWS || ha.connected===false || ha.connection?.connected===false)throw Error('offline');
   const message=value===undefined
-    ? {type:'frontend/get_user_data',key:REFERENCE_KEY}
-    : {type:'frontend/set_user_data',key:REFERENCE_KEY,value};
+    ? {type:'frontend/get_user_data',key}
+    : {type:'frontend/set_user_data',key,value};
   let timer;
   try {
     const reply=await Promise.race([

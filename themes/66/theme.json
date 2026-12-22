@@ -1,0 +1,13 @@
+{
+  "id": "66",
+  "name": "Havblå",
+  "bg": "#182334",
+  "panel": "#111d2b",
+  "accent": "#82bff5",
+  "alt": "#a0ccfb",
+  "ink": "#f3f5f7",
+  "bad": "#ff9994",
+  "ok": "#86dfd1",
+  "r": "12px",
+  "s": "9px"
+}

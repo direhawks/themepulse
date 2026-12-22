@@ -1,0 +1,13 @@
+{
+  "id": "64",
+  "name": "Petrol",
+  "bg": "#19282b",
+  "panel": "#142124",
+  "accent": "#77dbcf",
+  "alt": "#89d2da",
+  "ink": "#f3f5f7",
+  "bad": "#ff9994",
+  "ok": "#77dbcf",
+  "r": "13px",
+  "s": "9px"
+}

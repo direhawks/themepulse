@@ -1,0 +1,13 @@
+{
+  "id": "72",
+  "name": "Datassette",
+  "bg": "#211d20",
+  "panel": "#372e2e",
+  "accent": "#e4b684",
+  "alt": "#87dad7",
+  "ink": "#fff2dc",
+  "bad": "#ff9995",
+  "ok": "#87dad7",
+  "r": "3px",
+  "s": "2px"
+}

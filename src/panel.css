@@ -95,3 +95,31 @@ dialog.move{border:0;border-radius:0;max-height:none;max-width:none;width:var(--
  .dock span{width:100%;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){*,*:after{animation:none!important}}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.choice{justify-content:flex-start;text-align:left;overflow-wrap:anywhere;padding:7px 10px;border:1px solid transparent}
+.choice i{width:24px;height:24px;border-radius:7px;box-shadow:0 0 0 1px #fff2;flex:none}
+.choice[aria-pressed=true]{border-color:var(--tp-mint);color:var(--tp-mint);background:#193b3c}
+.choice svg:last-child{margin-left:auto}
+.tools{margin-top:16px}
+#themeName{display:block;color:inherit;width:100%;margin-top:7px;font:inherit;background:var(--tp-soft);border-radius:10px;padding:12px;border:1px solid var(--tp-line)}
+#paints{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:12px 0}
+#paints input{display:block;height:42px;width:54px;padding:0;border:0;background:none}
+#personal button{margin-top:15px;width:100%}
+@media(max-width:415px){.choice{font-size:12px;padding:5px;gap:5px}.choice i{width:15px;height:20px}.tools{grid-template-columns:1fr}}
+#themes .legend,#themes+.legend{margin:18px 0 9px;font-weight:600;color:var(--tp-sub)}
+.mixSection{font-weight:650;margin:15px 0 7px;color:var(--tp-mint)}
+.mixRow,.mixRange{display:grid;align-items:center;gap:8px;grid-template-columns: minmax(0,1fr) minmax(0,1.35fr);margin:7px 0}
+.mixRange{grid-template-columns: minmax(75px,1fr) minmax(0,1.5fr) 46px;min-height:40px}
+.mixRange output{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.mixRow select,.mixRow input{width:100%;font:inherit;border:1px solid var(--tp-line);border-radius:10px;background:var(--tp-soft);color:inherit;min-height:44px;padding:5px 8px}
+.mixRow select:disabled{opacity:.55}
+#personal input{accent-color:var(--tp-mint)}
+#personal input[type=range]{width:100%;min-width:0;height:36px;margin:0}
+.mixPreview{position:sticky;top:72px;z-index:1;margin:10px 0;padding:12px;background:#283545;border-radius:14px;box-shadow:0 4px 12px #0004}
+.mixPreview div{display:flex;align-items:center;padding:10px 12px;border-radius:9px;gap:12px}
+.mixPreview i{flex:1;height:9px;border-radius:10px}
+.mixPreview strong{padding:5px;border-radius:5px}
+#personal p{font-size:13px}
+#personal button{min-height:48px}
+@media(max-height:550px){.mixPreview{position:static}}
+@media(max-width:405px){.mixRow,.mixPreview{font-size:12px}.mixPreview div{gap:6px}}
