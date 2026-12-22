@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Save a three-column calibration to Home Assistant under the current user. Open it on another device signed in to the same account and export the original JSON there.
+- Read the saved data back to verify it. Ask before replacing an existing reference, and offer a retry if Home Assistant cannot confirm a save.
+- Transfer a previous local measurement explicitly from the original browser. The button position remains device-specific.
+
 ## 1.0.0
 
 First public release of ThemePulse for Home Assistant.

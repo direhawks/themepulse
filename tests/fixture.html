@@ -30,9 +30,9 @@
 </head>
 <body>
   <header>
-    <h1>ThemePulse<br>Prøvevisning</h1>
-    <p class="guide"><strong>Tryk for at åbne menuen.</strong>Hold knappen inde for at kalibrere.</p>
-    <p>Her måler du kun testkort. Mål dit eget dashboard i Home Assistant på tabletten.</p>
+    <h1>ThemePulse<br>Testkort</h1>
+    <p class="guide"><strong>Hold knappen inde.</strong>Vælg Gem på HA.</p>
+    <p>HA er simuleret i denne fane. Vælg Hent fra HA i menuen for at prøve at hente målingen.</p>
   </header>
   <hui-masonry-view></hui-masonry-view>
   <script>
@@ -97,8 +97,21 @@
         hidden.parentElement.hidden = true;
       }
     }
-    addCard(columns.lastElementChild, "themepulse-card");
+    const controller = addCard(columns.lastElementChild, "themepulse-card");
     view.cards = [...columns.querySelectorAll("hui-card")];
+    // Test transport only. This code never goes into the HACS module.
+    let sample=null;
+    try {sample=JSON.parse(sessionStorage.getItem('themepulse.test'));}catch{}
+    controller.hass = {
+      user:{id:'example'},
+      async callWS(message){
+        if(message.key!=='themepulse.calibration.v1')throw Error('Unknown key');
+        if(message.type==='frontend/get_user_data')return {value:sample};
+        if(message.type!=='frontend/set_user_data')throw Error('Unknown command');
+        sample=JSON.parse(JSON.stringify(message.value));
+        try{sessionStorage.setItem('themepulse.test',JSON.stringify(sample));}catch{}
+      }
+    };
   </script>
 </body>
 </html>

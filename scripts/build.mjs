@@ -9,11 +9,13 @@ const manifest=JSON.parse(read('hacs.json'));
 if(manifest.filename!=='themepulse-card.js'||manifest.content_in_root||!manifest.hide_default_branch)
   throw Error('HACS must install the release asset');
 const panel=read('src/panel.js').replace('/* THEMEPULSE_CSS */',()=>read('src/panel.css'));
-const bundle=`// ThemePulse ${version} • Local Masonry calibration for Home Assistant
+const bundle=`// ThemePulse ${version} • Masonry calibration for Home Assistant
 (() => {
 'use strict';
 if (customElements.get('themepulse-card')) return;
 ${read('src/geometry.js')}
+
+${read('src/storage.js')}
 
 ${panel}
 

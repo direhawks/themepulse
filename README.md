@@ -16,10 +16,13 @@ If you manage dashboard resources in YAML, register `/hacsfiles/themepulse/theme
 
 - Tap the button to move it or review a saved measurement. Hold it for 0.6 seconds to measure. Use the tablet's usual fullscreen mode at the top of the dashboard.
 - The height limit is the smaller of the current footprint from the common top to the lowest visible card edge and the usable screen height after margins, rounded down in CSS pixels.
-- **Gem måling** saves the reference in this browser for this view. **JSON-fil** requests a download on this device. **Kopiér mål** copies the report. No file is written to the Home Assistant server.
+- On the tablet, select **Gem på HA** and wait for **Gemt på HA**. The card reads back the reference to verify it. No browser download is needed on the tablet.
+- On a computer signed in to the same Home Assistant instance and user account, open ThemePulse, choose **Hent fra HA** and then **JSON-fil**. The original measurements are preserved, even on a different screen.
 
-Reports contain geometry, card types, screen metrics, warnings and time. No sensor values, credentials or entity IDs are exported. Measure again after layout, zoom or frontend changes. This release covers calibration only.
+Home Assistant stores one reference per user in frontend user data. Replacing it requires confirmation. No separate server file or additional integration is needed. Button placement stays local. To transfer an earlier v1.0 calibration, select **Tidligere lokal måling → Gem på HA** in the original browser and view.
+
+Reports contain geometry, card types, screen metrics, warnings and time. No sensor values, credentials or entity IDs are exported. Measure again after layout, zoom or frontend changes.
 
 ## Development
 
-Run `node scripts/build.mjs` to build the HACS module and an offline test dashboard. With Python Playwright and Chromium installed, run `python tests/test_demo.py -v`.
+Run `node scripts/build.mjs` to build the HACS module and an offline dashboard with simulated HA storage. With Python Playwright and Chromium installed, run `python -m unittest discover -s tests -v`.
