@@ -23,18 +23,23 @@ jobs:
         include:
           - check: Regression · sensorer og handlinger
             tests: Demo.test_state Demo.test_energy
+            package: true
           - check: Regression · editor og Masonry
-            tests: Demo.test_gallery Demo.test_responsive
+            tests: Demo.test_gallery Demo.test_responsive Demo.test_stack
+            package: false
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Check repository layout and detect source
-        id: project
-        shell: bash
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and verify HACS metadata
         run: |
           set -euo pipefail
           test -s AGENTS.md
+          test -s assets/preview.png
           for card in EcoPulse WeatherPulse AutoPulse ClimatePulse HomePulse; do
             grep -q "$card" README.md
           done
@@ -42,27 +47,72 @@ jobs:
             echo "::error::Private or generated files must not be committed."
             exit 1
           fi
-          if git ls-files | grep -Ev '^(README\.md|AGENTS\.md|\.gitignore|\.github/workflows/checks\.yml)$'; then
-            test -s scripts/build.mjs
-            test -s tests/test_demo.py
-            echo "source=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Repository setup only. No dashboard code to test yet."
-          fi
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: steps.project.outputs.source == 'true'
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Build and test the dashboard
-        if: steps.project.outputs.source == 'true'
+          node scripts/build.mjs
+          node --check dist/themepulse-card.js
+          version=$(awk '/^## / {print $2; exit}' CHANGELOG.md)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fq "// ThemePulse $version " dist/themepulse-card.js
+          awk '/^## / {if (++n == 2) exit; next} n' CHANGELOG.md > dist/notes.md
+          grep -q '[^[:space:]]' dist/notes.md
+          echo "$version" > dist/version
+          sha256sum dist/themepulse-card.js
+      - name: Test the dashboard
         env:
           TESTS: ${{ matrix.tests }}
         run: |
           set -euo pipefail
-          node scripts/build.mjs
           python3 -m venv "$RUNNER_TEMP/test-environment"
           source "$RUNNER_TEMP/test-environment/bin/activate"
           python -m pip install playwright==1.62.0
-          python -m playwright install chromium
+          python -m playwright install chromium --only-shell
           python tests/test_demo.py -v $TESTS
+      - name: Save tested release files for one day
+        if: github.event_name == 'push' && matrix.package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: themepulse-release
+          path: |
+            dist/themepulse-card.js
+            dist/notes.md
+            dist/version
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  release:
+    name: Udgiv og verificér ThemePulse
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: themepulse-release
+      - name: Publish and download the tested module
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version=$(cat version)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" |
+            jq -r --arg tag "refs/tags/$tag" '.[] | select(.ref == $tag) | .object.sha')
+          if [[ -z "$existing" ]]; then
+            gh release create "$tag" themepulse-card.js --target "$GITHUB_SHA" \
+              --title "ThemePulse $tag" --notes-file notes.md
+          elif [[ "$existing" != "$GITHUB_SHA" ]]; then
+            echo "Version already released. Keeping its tag and assets intact."
+            exit 0
+          fi
+          [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          gh release view "$tag" --json isDraft,isPrerelease,assets |
+            jq -e '(.isDraft or .isPrerelease | not) and ([.assets[].name] == ["themepulse-card.js"])'
+          gh release download "$tag" --pattern themepulse-card.js --dir verify
+          cmp themepulse-card.js verify/themepulse-card.js
+          sha256sum verify/themepulse-card.js
