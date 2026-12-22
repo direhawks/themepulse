@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Check for private files and generated output in CI.
+
 ## 1.4.0
 
 - Original now follows the current Home Assistant dashboard, including edits made after installing ThemePulse.
