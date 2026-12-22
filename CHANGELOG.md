@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Choose from 12 bundled looks (61–69, 72, 75 and 76). Mix individual Pulse cards, HomePulse icons and clock, palette, background and opacity in **Bland temaer**.
+- Save and edit named profiles per Home Assistant user and view. Choose **Original** to restore the saved appearance or **Opdatér Original** to replace it from the underlying dashboard.
+- Update HomePulse to 1.8.0 for automatic restoration and button status. Reload both resources after installation. Profiles store supported visual settings only. Native media controls, entities, actions and calibration remain separate.
+
 ## 1.2.0
 
 - Open ThemePulse from a HomePulse 1.7.0 or newer **Theme selector** button. Keep the ThemePulse module installed and remove the standalone card if you no longer want a floating button.

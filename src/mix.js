@@ -1,0 +1,66 @@
+// A mix only contains preset IDs and presentation values. No CSS from storage.
+const mixKeys=[...PULSE.keys(),'icons','clock','palette','wall'];
+const opacityKeys=['wallOpacity','cardOpacity','tileOpacity','accentOpacity','detailOpacity'];
+const presetFor=id=>PRESETS.find(p=>p.id===id);
+function defaultMix(){
+  return {...Object.fromEntries(mixKeys.map(k=>[k,'follow'])),wall:'original',wallColor:'#182635',
+    ...Object.fromEntries(opacityKeys.map(k=>[k,100]))};
+}
+function validMix(m){
+  return m&&shape(m,Object.keys(defaultMix()))&&hex(m.wallColor)&&
+    opacityKeys.every(k=>Number.isInteger(m[k])&&m[k]>=0&&m[k]<=100)&&
+    mixKeys.every(k=>presetFor(m[k])||(k==='wall'?['custom','original']:['original','follow']).includes(m[k]));
+}
+const alpha=(hexColor,n)=>n===100?hexColor:hexColor+Math.round(255*n/100).toString(16).padStart(2,'0');
+function backdrop(m){
+  if(!m||m.wall==='original')return '';
+  const src=presetFor(m.wall);
+  return src?`linear-gradient(145deg,${alpha(src.bg,m.wallOpacity)},${alpha(src.panel,m.wallOpacity)})`:
+    `linear-gradient(${alpha(m.wallColor,m.wallOpacity)},${alpha(m.wallColor,m.wallOpacity)})`;
+}
+function cardDesign(type,profile){
+  const {paint,mix:m}=profile;
+  if(!m)return {surface:paint,icons:paint,clock:paint};
+  const source=m[type];
+  const base=source==='follow'?profile.base:presetFor(source);
+  const palette=profile.colors||presetFor(m.palette);
+  const tint=palette||base;
+  const surface=source==='original'||!tint?null:{
+    ...(base||{id:'',s:'var(--radius,10px)',r:'var(--ha-card-border-radius,12px)'}),
+    ...Object.fromEntries([...paletteKeys,'bad','ok'].map(k=>[k,tint[k]])),
+    bg:alpha(tint.bg,m.cardOpacity),panel:alpha(tint.panel,m.cardOpacity),
+    tile:alpha(tint.panel,m.tileOpacity),accent:alpha(tint.accent,m.accentOpacity),
+    alt:alpha(tint.alt,m.detailOpacity),override:!!palette
+  };
+  const pick=k=>m[k]==='follow'?(base||surface):presetFor(m[k]);
+  return {surface,icons:pick('icons'),clock:m.clock==='follow'?surface:pick('clock')};
+}
+function surfaceExtras(type,m,s){
+  if(!m||m[type]==='original')return '';
+  const fade=(color,n)=>`color-mix(in srgb,${color} ${n}%,transparent)`;
+  let css='';
+  if(!s&&m.cardOpacity!==100){
+    const fill=color=>fade(color,m.cardOpacity);
+    const gradient=(a,b)=>`linear-gradient(145deg,${fill(a)},${fill(b)})`;
+    const background={
+      'homepulse-card':['ha-card:not(:has(.clock-time))',gradient('var(--top)','var(--base)')],
+      'autopulse-card':['.ap',fill('var(--bg)')],
+      'weatherpulse-card':['ha-card',fill('var(--paper)')],
+      'ecopulse-card':['ha-card',gradient('var(--ep-top)','var(--ep-bottom)')],
+      'climatepulse-card':['.panel,.compact',fill('var(--base,var(--bg,#202226))')]
+    }[type];
+    if(background)css+=`${background[0]}{background:${background[1]}!important}`;
+  }
+  if(!s&&type==='homepulse-card'){
+    if(m.tileOpacity!==100)css+=`.tile:not([data-kind=clock]){background:${fade('var(--tile-fill)',m.tileOpacity)}!important}`;
+    if(m.accentOpacity!==100)css+=`.slider{--fill:${fade('var(--gold)',m.accentOpacity)}!important}`;
+    if(m.detailOpacity!==100)css+=`.clock-location{color:${fade('var(--location-color,var(--dim))',m.detailOpacity)}!important}`;
+  }
+  if(m.tileOpacity!==100){
+    const tile=s?.tile||fade('var(--surface,var(--bg,#232830))',m.tileOpacity);
+    if(type==='climatepulse-card')css+=`.compact .body>header,.compact .dropsBar{background:${tile}!important}`;
+    if(type==='autopulse-card')css+=`.ap .control{background-color:${tile}!important}`;
+    if(type==='ecopulse-card')css+=`ha-card .stat-group{background:${tile}!important}`;
+  }
+  return css;
+}

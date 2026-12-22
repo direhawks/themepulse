@@ -1,0 +1,13 @@
+{
+  "id": "63",
+  "name": "Skifer",
+  "bg": "#202833",
+  "panel": "#161e27",
+  "accent": "#c5d6e8",
+  "alt": "#91bcee",
+  "ink": "#f3f5f7",
+  "bad": "#ff9994",
+  "ok": "#91ddc1",
+  "r": "11px",
+  "s": "9px"
+}

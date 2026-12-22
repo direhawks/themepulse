@@ -30,6 +30,9 @@ class Sync(unittest.TestCase):
 
     def server(self, user, request):
         # HA determines the user from the connection, never from the payload.
+        if request.get("key") == "themepulse.themes.v1." + FIXTURE.as_posix():
+            self.assertEqual(request, {"type": GET, "key": request["key"]})
+            return {"value": None}
         self.calls.append((user, request))
         if request["type"] == GET:
             if self.fault == "offline":

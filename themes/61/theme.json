@@ -1,0 +1,13 @@
+{
+  "id": "61",
+  "name": "Klassisk",
+  "bg": "#25272c",
+  "panel": "#1b2025",
+  "accent": "#f5bb58",
+  "alt": "#8ccffc",
+  "ink": "#f3f5f7",
+  "bad": "#ff9994",
+  "ok": "#85deb3",
+  "r": "13px",
+  "s": "9px"
+}

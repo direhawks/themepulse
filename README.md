@@ -1,14 +1,16 @@
 # ThemePulse
 
-Measure a three-column Home Assistant Masonry dashboard from HomePulse or a standalone button. ThemePulse recognizes HomePulse, WeatherPulse, AutoPulse, ClimatePulse and EcoPulse, including cards in stacks. Your existing layout and controls stay in place.
+Select, mix and save styles for a three-column Home Assistant Masonry dashboard from HomePulse or a standalone button. ThemePulse recognizes HomePulse, WeatherPulse, AutoPulse, ClimatePulse and EcoPulse, including cards in stacks. Your existing layout and controls stay in place.
 
-<img src="assets/preview.png" width="600" alt="ThemePulse showing the three measured columns of a fictional dashboard">
+<img src="assets/selector.png" width="410" alt="ThemePulse selector with a fictional selection and the profile mixer button">
+
+[View the calibration example](assets/preview.png)
 
 ## Installation
 
 1. [Open ThemePulse in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=direhawks&repository=themepulse&category=plugin) or add `https://github.com/direhawks/themepulse` as a custom **Dashboard** repository.
 2. Download ThemePulse and reload Home Assistant in your browser.
-3. In [HomePulse](https://github.com/direhawks/homepulse) 1.7.0 or later, edit or add a button and choose **Type → Theme selector**. No entity is required. If a standalone ThemePulse card is present, remove that card to hide the floating button. Keep the ThemePulse resource installed.
+3. In [HomePulse](https://github.com/direhawks/homepulse) 1.8.0 or later, edit or add a button and choose **Type → Theme selector**. No entity is required. If a standalone ThemePulse card is present, remove that card to hide the floating button. Keep the ThemePulse resource installed.
 
 For a floating button instead, choose **Add card → ThemePulse** as the last standalone card in the Masonry view, outside any stack. Exit edit mode before testing either option.
 
@@ -16,7 +18,8 @@ If you manage dashboard resources in YAML, register `/hacsfiles/themepulse/theme
 
 ## Calibration
 
-- Tap for the theme list and saved measurements. Original is the only theme available so far. Hold for about a second and release to measure. Use the tablet's usual fullscreen mode at the top of the dashboard.
+- **Bland temaer** combines a style per Pulse app with optional HomePulse icons and clock, palette, background and opacity. Choose Original for an app to leave its surfaces unchanged. Save a named mix or edit it later.
+- Tap for the theme list and saved measurements. Choose Original, a built-in preset or a named personal palette. ThemePulse remembers the selection for this HA user and view. When first loaded with the HomePulse selector it stores supported Pulse appearance settings as Original. Use **Dashboard nu** to see saved HA edits and **Opdatér Original** to replace the baseline. This is not a YAML backup. Actions, layout, native cards and sensor values stay in Home Assistant. Hold for about a second and release to measure. Use the tablet's usual fullscreen mode at the top of the dashboard.
 - The height limit is the smaller of the current footprint from the common top to the lowest visible card edge and the usable screen height after margins, rounded down in CSS pixels.
 - On the tablet, select **Gem på HA** and wait for **Gemt på HA**. The card reads back the reference to verify it. No browser download is needed on the tablet.
 - On a computer signed in to the same Home Assistant instance and user account, open ThemePulse, choose **Hent fra HA** and then **JSON-fil**. The original measurements are preserved, even on a different screen.

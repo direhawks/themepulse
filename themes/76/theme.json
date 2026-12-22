@@ -1,0 +1,13 @@
+{
+  "id": "76",
+  "name": "Joystick",
+  "bg": "#0f1319",
+  "panel": "#1f252f",
+  "accent": "#ff7c71",
+  "alt": "#82c8ff",
+  "ink": "#f8f5ed",
+  "bad": "#ff9995",
+  "ok": "#82c8ff",
+  "r": "3px",
+  "s": "2px"
+}

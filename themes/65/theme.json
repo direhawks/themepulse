@@ -1,0 +1,13 @@
+{
+  "id": "65",
+  "name": "Kobber",
+  "bg": "#262322",
+  "panel": "#201c1b",
+  "accent": "#e5a478",
+  "alt": "#e4b797",
+  "ink": "#f3f5f7",
+  "bad": "#ff9994",
+  "ok": "#abc8ae",
+  "r": "16px",
+  "s": "9px"
+}

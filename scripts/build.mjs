@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
@@ -8,6 +8,19 @@ if(!version) throw Error('Missing release version');
 const manifest=JSON.parse(read('hacs.json'));
 if(manifest.filename!=='themepulse-card.js'||manifest.content_in_root||!manifest.hide_default_branch)
   throw Error('HACS must install the release asset');
+const presets=readdirSync('themes').filter(id=>/^\d+$/.test(id)).sort().map(id=>{
+  const dir='themes/'+id;
+  const entry=JSON.parse(read(dir+'/theme.json'));
+  if(entry.id!==id)throw Error('Incorrect theme ID');
+  for(const [key,file] of [['sky','backgrounds/auto.svg'],['mark','icons/theme.svg']])
+    entry[key]='data:image/svg+xml;base64,'+readFileSync(dir+'/media/'+file).toString('base64');
+  entry.icons={};
+  for(const file of readdirSync(dir+'/media/icons').filter(f=>f.endsWith('.svg')&&f!=='theme.svg')){
+    entry.icons[file.slice(0,-4)]='data:image/svg+xml;base64,'+readFileSync(dir+'/media/icons/'+file).toString('base64');
+  }
+  return entry;
+});
+const font=readFileSync('themes/72/media/fonts/PulseGrid400.ttf').toString('base64');
 const panel=read('src/panel.js').replace('/* THEMEPULSE_CSS */',()=>read('src/panel.css'));
 const bundle=`// ThemePulse ${version} • Masonry calibration for Home Assistant
 (() => {
@@ -17,6 +30,13 @@ ${read('src/geometry.js')}
 
 ${read('src/storage.js')}
 
+const PRESETS=${JSON.stringify(presets)};
+const PIXEL_FONT=${JSON.stringify(font)};
+/* ${read('themes/72/media/fonts/OFL.txt')} */
+${read('src/mix.js')}
+${read('src/profiles.js')}
+${read('src/mixer.js')}
+${read('src/selector.js')}
 ${panel}
 
 customElements.define('themepulse-card',ThemePulseCard);
@@ -25,7 +45,7 @@ if (!window.customCards.some(card=>card.type==='themepulse-card')) {
   window.customCards.push({
     type:'themepulse-card',name:'ThemePulse',preview:false,
     documentationURL:'https://github.com/direhawks/themepulse#installation',
-    description:'Flytbar knap til måling af et dashboard med tre Masonry-kolonner.'
+    description:'Vælg og bland temaer eller kalibrér et dashboard med tre Masonry-kolonner.'
   });
 }
 })();

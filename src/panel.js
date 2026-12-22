@@ -31,6 +31,11 @@ function rowsFor(column){
 // Module-private. Never share the HA connection via window or DOM events.
 let openController;
 class ThemePulseCard extends HTMLElement {
+  static attachSelector(anchor){catalogFor(anchor,anchor.hass)}
+  static detachSelector(anchor){
+    const cat=selectorOwners.get(anchor);
+    queueMicrotask(()=>{if(cat&&!cat.view.isConnected&&!cat.closed)cat.dispose()});
+  }
   static openFromHomePulse({anchor,hass,action}={}) {
     if(anchor?.localName!=='homepulse-card'||!anchor.isConnected||!anchor.shadowRoot||
        !hass||!['menu','calibrate'].includes(action))return false;
@@ -122,7 +127,9 @@ class ThemePulseCard extends HTMLElement {
       this.report=null;
       this.previous=null;
     }
+    const init=!this.ha||this.ha.user?.id!==value?.user?.id;
     this.ha=value;
+    if(init&&this.isConnected&&!this.homeAnchor&&this.source()!=='demo')catalogFor(this,value);
   }
   setConfig(config) {
     this.size=clamp(number(config?.size,46),40,76);
@@ -131,12 +138,16 @@ class ThemePulseCard extends HTMLElement {
     if(this.isConnected)this.sync();
   }
   connectedCallback(){
-    if(this.homeAnchor)this.reposition();else this.sync();
+    if(this.homeAnchor)this.reposition();else {
+      this.sync();
+      if(this.source()!=='demo')catalogFor(this,this.ha);
+    }
     window.addEventListener('resize',this.reposition);
     window.visualViewport?.addEventListener('resize',this.reposition);
     window.visualViewport?.addEventListener('scroll',this.reposition);
   }
   disconnectedCallback(){
+    ThemePulseCard.detachSelector(this);
     this.run++;
     this.cancelPress(true);
     this.releaseSlot();
@@ -258,14 +269,14 @@ class ThemePulseCard extends HTMLElement {
       return;
     }
     const saved=this.legacy();
-    this.present('Vælg tema',`<div class="legend"><span>ThemePulse</span></div>
-      <div class="stat">${svg('layout',24)}<div><b>Original</b><small>Der er endnu ingen andre temaer.</small></div>${svg('check')}</div>
+    this.present('Vælg tema',`<div id="themes">Original</div>
       <div class="legend"><span>Kalibrering</span></div>
       ${option('measure','Kalibrér dashboard','Mål kolonner, kort og ledig plads','pulse')}
       ${option('stored','Hent fra HA','Åbn den seneste måling, du har gemt på HA','save')}
       ${saved?option('legacy','Tidligere lokal måling',fmt(saved.maxHeight)+' px · '+dateLabel(saved.time),'clock'):''}
       ${this.homeAnchor?'':option('move','Flyt knappen','Placeringen gælder kun på denne enhed','move')+
         '<p class="caption">Hold knappen inde for at måle direkte.</p>'}`,false);
+    if(this.source()!=='demo')showChooser(this);
   }
   move(){
     this.run++;
