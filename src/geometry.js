@@ -123,9 +123,11 @@ function viewportFor(root) {
   return {viewport:result, limit, padding};
 }
 function geometry(card) {
-  const {view,root,own,editing} = masonry(card);
+  const {view,root,own,editing} = masonry(card.homeAnchor || card);
   if (editing) throw new Error('Luk redigering af dashboardet, før du måler.');
-  if (!root || !view || !ownCard(card,own))
+  if (card.homeAnchor && (!root || !own || !card.homeAnchor.isConnected))
+    throw new Error('Åbn HomePulse i en Masonry-visning for at måle dashboardet.');
+  if (!card.homeAnchor && (!root || !view || !ownCard(card,own)))
     throw new Error('Tilføj ThemePulse som sidste selvstændige kort i en Masonry-visning.');
   if (root.classList.contains('placing') || document.fonts?.status === 'loading') return null;
   const {viewport,limit,padding} = viewportFor(root);
@@ -138,7 +140,8 @@ function geometry(card) {
     let left = Infinity, right = -Infinity, colBottom = -Infinity, previous, last;
     for (const wrapper of col.children) {
       placed.add(wrapper);
-      if (wrapper === own || wrapper.config?.type === 'custom:themepulse-card' || !visible(wrapper)) continue;
+      // When HomePulse opened the dialog, its entire stack still counts.
+      if ((!card.homeAnchor && wrapper === own) || wrapper.config?.type === 'custom:themepulse-card' || !visible(wrapper)) continue;
       const r = wrapper.getBoundingClientRect();
       const {parts, loading} = pulseParts(wrapper);
       if (loading) return null;

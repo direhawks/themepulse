@@ -176,6 +176,64 @@ class Demo(unittest.TestCase):
         self.action("store")
         expect(self.dialog.locator("#tp-title")).to_contain_text("Gemt")
 
+    def test_homepulse(self):
+        # A standalone ThemePulse card is not required, even in a stack.
+        p = self.page
+        p.evaluate("""() => {
+            const anchor = columns.children[1].querySelector('homepulse-card');
+            const host = anchor.parentElement;
+            const stack = document.createElement('hui-vertical-stack-card');
+            stack.style.display = 'block';
+            stack.attachShadow({mode:'open'}).innerHTML = '<div id="root"></div>';
+            host.append(stack);
+            stack.shadowRoot.firstElementChild.append(anchor);
+            const hass = controller.ha;
+            controller.parentElement.remove();
+            view.cards = [...columns.querySelectorAll('hui-card')];
+            window.openPulse = action => customElements.get('themepulse-card')
+                .openFromHomePulse({anchor,hass,action});
+            window.detachPulse = () => anchor.remove();
+            window.anchorGeometry = () => [host.getAttribute('style'),
+                anchor.getBoundingClientRect().toJSON(),
+                columns.getBoundingClientRect().toJSON()];
+        }""")
+        before = p.evaluate('anchorGeometry()')
+        self.assertFalse(p.evaluate("openPulse('other')"))
+        self.assertTrue(p.evaluate("openPulse('menu')"))
+        expect(self.launcher).to_be_hidden()
+        expect(self.dialog.locator("#tp-title")).to_contain_text("Vælg tema")
+        expect(self.dialog).to_contain_text("Original")
+        expect(self.dialog.locator("[data-do=move]")).to_have_count(0)
+        self.assertEqual(p.evaluate('anchorGeometry()'), before)
+        p.keyboard.press("Escape")
+        expect(self.card).to_have_count(0)
+        self.assertTrue(p.evaluate("openPulse('calibrate')"))
+        # The touch release can land on the newly opened backdrop.
+        self.dialog.dispatch_event("click", {"detail": 1, "clientX": 1, "clientY": 1})
+        self.dialog.locator(".hero").wait_for()
+        report = self.card.evaluate("el => el.report")
+        self.assertEqual([len(c["cards"]) for c in report["columns"]], [5, 5, 3])
+        self.assertEqual(report["columns"][1]["cards"][0]["type"], "HomePulse")
+        self.assertEqual(p.evaluate('anchorGeometry()'), before)
+        self.action("store")
+        expect(self.dialog.locator("#tp-title")).to_contain_text("Gemt på HA")
+        self.action("done")
+        expect(self.card).to_have_count(0)
+        self.assertTrue(p.evaluate("openPulse('menu')"))
+        self.action("stored")
+        expect(self.dialog.locator("#tp-title")).to_contain_text("Hentet fra HA")
+        self.assertEqual(self.card.evaluate("el => el.report"), report)
+        self.action("close")
+        expect(self.card).to_have_count(0)
+        p.evaluate('view.lovelace.editMode=true')
+        self.assertTrue(p.evaluate("openPulse('calibrate')"))
+        expect(self.dialog).to_contain_text('redigering')
+        p.evaluate("view.lovelace.editMode=false; openPulse('menu'); openPulse('menu')")
+        expect(self.dialog).to_have_count(1)
+        p.evaluate("detachPulse()")
+        expect(self.card).to_have_count(0)
+        self.assertFalse(p.evaluate("openPulse('menu')"))
+
     def test_stack(self):
         # Three vertical stacks, with slotted cards and a separate floating controller.
         p = self.page
