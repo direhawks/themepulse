@@ -34,6 +34,8 @@ class Selector(unittest.TestCase):
             }""")
 
             def menu():
+                # Native dialog close events remove the previous controller asynchronously.
+                expect(p.locator("themepulse-card")).to_have_count(0)
                 p.evaluate("show()")
                 p.locator("dialog[open] #newTheme").wait_for()
 
@@ -79,7 +81,7 @@ class Selector(unittest.TestCase):
             choose("live")
             self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#879abc")
             menu()
-            expect(p.locator("[data-pick^=u]")).to_have_text("Aften <test>")
+            expect(p.locator("dialog[open] [data-pick^=u]")).to_have_text("Aften <test>")
             p.locator("#originalTheme").click()
             p.locator("#replaceOriginal").click()
             p.wait_for_function("saved.active==='original'")
@@ -88,4 +90,54 @@ class Selector(unittest.TestCase):
             self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#879abc")
             self.assertEqual(p.evaluate("anchor.cfg.groups[0].items[0].tap_action.data.color"), "#cccccc")
             self.assertEqual(p.evaluate("saved.custom.length"), 1)
+            browser.close()
+
+    def test_artwork_for_configured_images_and_states(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+            p = browser.new_page(reduced_motion="reduce")
+            p.set_content('<hui-masonry-view><div id="columns"><div class="column">'
+                          '<homepulse-card></homepulse-card></div></div></hui-masonry-view>')
+            p.add_script_tag(path=str(Path(__file__).parents[1] / "dist/themepulse-card.js"))
+            p.evaluate("""() => {
+              const anchor=document.querySelector('homepulse-card');
+              const root=anchor.attachShadow({mode:'open'});
+              const kinds=['theme','light','lock','camera','printer','button','button','light'];
+              const states=['on','on','locked','active','idle','off','off','off'];
+              anchor.cfg={groups:[{items:kinds.map((kind,i)=>({kind,name:['','','','','','Plast','Alarm',''][i],
+                entity:'sensor.test_'+i}))}]};
+              root.innerHTML=kinds.map((k,i)=>`<div class="tile" data-kind="${k}" data-state="${states[i]}">
+                <button class="control" data-item="0:${i}"><span class="icon">${i===7?'<ha-icon></ha-icon>':
+                '<img alt=""><span class="image-mask"></span>'}</span></button></div>`).join('');
+              let store=null;
+              anchor.hass={user:{id:'demo'},callWS:async m=>{
+                if(m.type==='frontend/get_user_data')return {value:structuredClone(store)};
+                store=structuredClone(m.value);
+              }};
+              const tp=customElements.get('themepulse-card');
+              window.show=()=>tp.openFromHomePulse({anchor,hass:anchor.hass,action:'menu'});
+              window.art=(i,state)=>{
+                const tile=root.querySelectorAll('.tile')[i];
+                if(state)tile.dataset.state=state;
+                const icon=tile.querySelector('.icon');
+                return [getComputedStyle(icon,'::before').backgroundImage,
+                  getComputedStyle(icon,'::after').content,getComputedStyle(icon.firstElementChild).opacity];
+              };
+              tp.attachSelector(anchor);
+            }""")
+            for key in [*range(61, 70), 72, 75, 76, "original"]:
+                p.evaluate("show()")
+                p.locator(f'dialog[open] [data-pick="{key}"]').click()
+                expect(p.locator("dialog[open]")).to_have_count(0)
+                icons = p.evaluate("Array.from({length:8},(_,i)=>art(i))")
+                if key == "original":
+                    self.assertTrue(all(a == "none" and opacity == "1" for a, _, opacity in icons))
+                    break
+                self.assertTrue(all(a.startswith('url("data:image/svg+xml') and opacity == "0"
+                                    for a, _, opacity in icons), key)
+                self.assertTrue(p.evaluate("""()=>art(2,'locked')[0]!==art(2,'unlocked')[0]
+                    &&art(1,'unknown')[0]!==art(1,'unavailable')[0]
+                    &&new Set(['active','private','detection_off'].map(s=>art(3,s)[1])).size===3
+                    &&art(4,'paused')[1]!==art(4,'printing')[1]"""), key)
+                p.evaluate("art(1,'on')")
             browser.close()

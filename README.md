@@ -4,7 +4,7 @@ Select, mix and save styles for a three-column Home Assistant Masonry dashboard 
 
 <img src="assets/selector.png" width="410" alt="ThemePulse selector with a fictional selection and the profile mixer button">
 
-[View the calibration example](assets/preview.png)
+[Compare all 12 themes](assets/themes.png) · [View the calibration example](assets/preview.png)
 
 ## Installation
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- Apply the selected style to supported HomePulse controls even when they use configured images, animated icons or state-specific overrides. Original restores the configured artwork.
+- Distinguish camera privacy, detection, printer and unavailable states. Improve contrast in forecasts and theme the vehicle scene, climate controls and energy display.
+- Keep the existing dashboard configuration and native media controls. Reload the dashboard after updating ThemePulse. HomePulse 1.8.0 remains compatible.
+
 ## 1.3.0
 
 - Choose from 12 bundled looks (61–69, 72, 75 and 76). Mix individual Pulse cards, HomePulse icons and clock, palette, background and opacity in **Bland temaer**.
