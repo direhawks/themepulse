@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Open ThemePulse from a HomePulse 1.7.0 or newer **Theme selector** button. Keep the ThemePulse module installed and remove the standalone card if you no longer want a floating button.
+- Tap for the theme list and saved measurements. Hold for half a second and release to calibrate. Original is the only theme in this release.
+- Measure the complete three-column dashboard, including the HomePulse card that opened the dialog. The standalone button remains available.
+
 ## 1.1.0
 
 - Save a three-column calibration to Home Assistant under the current user. Open it on another device signed in to the same account and export the original JSON there.

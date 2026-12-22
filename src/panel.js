@@ -28,7 +28,31 @@ function rowsFor(column){
   });
 }
 
+// Module-private. Never share the HA connection via window or DOM events.
+let openController;
 class ThemePulseCard extends HTMLElement {
+  static openFromHomePulse({anchor,hass,action}={}) {
+    if(anchor?.localName!=='homepulse-card'||!anchor.isConnected||!anchor.shadowRoot||
+       !hass||!['menu','calibrate'].includes(action))return false;
+    if(openController?.panel.open)openController.panel.close();
+    const card=document.createElement('themepulse-card');
+    card.homeAnchor=anchor;
+    card.hass=hass;
+    card.button.hidden=true;
+    card.ignoreClick=true;
+    // Let the HomePulse lifecycle remove the dialog when the card goes away.
+    // Only the native top-layer dialog is rendered. The original card keeps
+    // its width, height, margin, position and every interactive control.
+    card.style.display='contents';
+    anchor.shadowRoot.append(card);
+    try {
+      if(action==='calibrate')card.measure();else card.menu();
+      return true;
+    }catch{
+      card.remove();
+      return false;
+    }
+  }
   constructor() {
     super();
     const root=this.attachShadow({mode:'open'});
@@ -107,7 +131,7 @@ class ThemePulseCard extends HTMLElement {
     if(this.isConnected)this.sync();
   }
   connectedCallback(){
-    this.sync();
+    if(this.homeAnchor)this.reposition();else this.sync();
     window.addEventListener('resize',this.reposition);
     window.visualViewport?.addEventListener('resize',this.reposition);
     window.visualViewport?.addEventListener('scroll',this.reposition);
@@ -120,6 +144,11 @@ class ThemePulseCard extends HTMLElement {
     window.visualViewport?.removeEventListener('resize',this.reposition);
     window.visualViewport?.removeEventListener('scroll',this.reposition);
     if(this.panel.open)this.panel.close();
+    if(openController===this)openController=null;
+    if(this.homeAnchor){
+      this.ha=null;
+      this.remove();
+    }
   }
   sync(){
     this.releaseSlot();
@@ -176,10 +205,15 @@ class ThemePulseCard extends HTMLElement {
   }
   closed(){
     if(this.panel.open)return;
+    if(openController===this)openController=null;
     this.run++;
     this.report=null;
     this.previous=null;
     this.draft=null;
+    if(this.homeAnchor){
+      this.remove();
+      return;
+    }
     this.button.hidden=false;
     this.button.setAttribute('aria-expanded','false');
     this.panel.className='';
@@ -194,8 +228,10 @@ class ThemePulseCard extends HTMLElement {
       <div class="main">${markup}<p id="status" role="status" aria-live="polite"></p></div>`;
     this.panel.scrollTop=0;
     if(!this.panel.open){
+      if(openController?.panel.open)openController.panel.close();
       this.button.setAttribute('aria-expanded','true');
       this.panel.showModal();
+      openController=this;
     }else this.panel.querySelector('.close').focus({preventScroll:true});
   }
   say(text){
@@ -213,19 +249,23 @@ class ThemePulseCard extends HTMLElement {
     this.run++;
     this.report=null;
     this.previous=null;
-    if(this.hasAttribute('inline')||masonry(this).editing) {
+    if(this.homeAnchor && masonry(this.homeAnchor).editing) {
+      this.present('ThemePulse','<p>Luk redigering af dashboardet, før du bruger ThemePulse.</p>',false);
+      return;
+    }
+    if(!this.homeAnchor && (this.hasAttribute('inline')||masonry(this).editing)) {
       this.present('ThemePulse','<p>Placér knappen som det sidste selvstændige kort i din Masonry-visning. Luk redigering, før du kalibrerer.</p>',false);
       return;
     }
     const saved=this.legacy();
-    this.present('ThemePulse',`<div class="legend"><span>Temaer</span></div>
-      <div class="stat">${svg('layout',24)}<div><b>Original</b><small>Dit nuværende dashboard</small></div>${svg('check')}</div>
+    this.present('Vælg tema',`<div class="legend"><span>ThemePulse</span></div>
+      <div class="stat">${svg('layout',24)}<div><b>Original</b><small>Der er endnu ingen andre temaer.</small></div>${svg('check')}</div>
       <div class="legend"><span>Kalibrering</span></div>
       ${option('measure','Kalibrér dashboard','Mål kolonner, kort og ledig plads','pulse')}
       ${option('stored','Hent fra HA','Åbn den seneste måling, du har gemt på HA','save')}
       ${saved?option('legacy','Tidligere lokal måling',fmt(saved.maxHeight)+' px · '+dateLabel(saved.time),'clock'):''}
-      ${option('move','Flyt knappen','Placeringen gælder kun på denne enhed','move')}
-      <p class="caption">Hold knappen inde for at måle direkte.</p>`,false);
+      ${this.homeAnchor?'':option('move','Flyt knappen','Placeringen gælder kun på denne enhed','move')+
+        '<p class="caption">Hold knappen inde for at måle direkte.</p>'}`,false);
   }
   move(){
     this.run++;

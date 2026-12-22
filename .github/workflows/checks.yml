@@ -25,7 +25,7 @@ jobs:
             tests: test_demo.Demo.test_state test_demo.Demo.test_energy test_sync.Sync
             package: true
           - check: Regression · editor og Masonry
-            tests: test_demo.Demo.test_gallery test_demo.Demo.test_responsive test_demo.Demo.test_stack
+            tests: test_demo.Demo.test_gallery test_demo.Demo.test_responsive test_demo.Demo.test_stack test_demo.Demo.test_homepulse
             package: false
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
