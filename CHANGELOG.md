@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Original now follows the current Home Assistant dashboard, including edits made after installing ThemePulse.
+- Entering dashboard edit mode switches to Original and keeps it selected after Done and reload. Named themes remain available.
+- Save the current supported appearance as a named theme with **Gem som nyt tema**. The manual refresh and overwrite controls have been removed.
+
 ## 1.3.1
 
 - Apply the selected style to supported HomePulse controls even when they use configured images, animated icons or state-specific overrides. Original restores the configured artwork.
