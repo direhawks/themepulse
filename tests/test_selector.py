@@ -245,10 +245,10 @@ class Selector(unittest.TestCase):
         source = Path(__file__).parents[1] / "src/motion.js"
         subprocess.run(["node", "-e", source.read_text() + """
           const assert=require('node:assert/strict');
-          let clockTime=0, deadline, callback, jitter=0;
+          let clockTime=0, deadline, callback, jitter=0, clears=0;
           const performance={now:()=>clockTime};
-          function setTimeout(fn,ms){callback=fn;deadline=clockTime+ms}
-          function clearTimeout(){callback=null}
+          function setTimeout(fn,ms){callback=fn;deadline=clockTime+ms;return 1}
+          function clearTimeout(){clears++;callback=null}
           const clock=Object.create(MotionClock.prototype);
           clock.clients=new Map();
           clock.tick=clock.tick.bind(clock);
@@ -261,6 +261,7 @@ class Selector(unittest.TestCase):
           while(deadline<=30000){clockTime=deadline;callback();calls++}
           assert.deepEqual(counts,[900,750,450,450,450]);
           assert.equal(calls,1200);
+          assert.equal(clears,rates.length-1);
           assert.ok(jitter<=4.51);
           clockTime+=5000;
           callback();

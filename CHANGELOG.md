@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+
+- Avoid duplicate visibility and animation scans and redundant timer cancellations without changing frame deadlines.
+
 ## 1.6.1
 
 - Group nearby animation deadlines without changing saved profiles or per-card rates.
