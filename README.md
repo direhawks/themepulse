@@ -31,3 +31,7 @@ Reports contain geometry, card types, screen metrics, warnings and time. No sens
 ## Development
 
 Run `node scripts/build.mjs` to build the HACS module and an offline dashboard with simulated HA storage. With Python Playwright and Chromium installed, run `python -m unittest discover -s tests -v`.
+
+### Motion
+
+Open **Ydeevne** in the theme menu. Balanced (default) caps continuous CSS effects at 30 FPS. Choose Original for native timing or pause individual card types for comparison. Settings stay in this browser and do not change dashboard YAML. Local GIF icons can be frozen separately. Install WeatherPulse 1.3.0 and ClimatePulse 1.4.0 or later for canvas pacing. Live camera streams and media players are outside these controls.

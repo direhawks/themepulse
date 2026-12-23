@@ -270,6 +270,7 @@ class ThemePulseCard extends HTMLElement {
     }
     const saved=this.legacy();
     this.present('Vælg tema',`<div id="themes">Original</div>
+      ${option("performance","Ydeevne","Animationsprofil og test af kort på denne enhed","pulse")}
       <div class="legend"><span>Kalibrering</span></div>
       ${option('measure','Kalibrér dashboard','Mål kolonner, kort og ledig plads','pulse')}
       ${option('stored','Hent fra HA','Åbn den seneste måling, du har gemt på HA','save')}
@@ -277,6 +278,33 @@ class ThemePulseCard extends HTMLElement {
       ${this.homeAnchor?'':option('move','Flyt knappen','Placeringen gælder kun på denne enhed','move')+
         '<p class="caption">Hold knappen inde for at måle direkte.</p>'}`,false);
     if(this.source()!=='demo')showChooser(this);
+  }
+  performanceMenu(){
+    const clock=catalogFor(this.homeAnchor||this,this.ha)?.motion;
+    if(!clock)return this.say('Åbn menuen fra dit dashboard.');
+    const {rate,off,gif}=clock.settings;
+    const toggle=(key,name,on)=>`<label class="motion-row">${name}<input type="checkbox" value="${key}" ${on?'checked':''}></label>`;
+    this.present('Ydeevne',`<form id="motion">
+      <label for="rate">Animationsprofil</label>
+      <select id="rate">${[...motionRates].map(([n,label])=>`<option value="${n}" ${n===rate?'selected':''}>${label}</option>`).join('')}</select>
+      <p class="caption">Gælder kun i denne browser. FPS er en øvre grænse for effekter. GIF-ikoner bruger deres egen hastighed.</p>
+      <div class="legend">Animationer pr. korttype</div>
+      ${[...PULSE].map(([key,name])=>toggle(key,name,!off.includes(key))).join('')}
+      ${toggle('gif','GIF-ikoner i HomePulse',gif)}
+      <p class="caption">Slå én korttype fra ad gangen for at måle forskellen. Statisk sætter alle effekter på pause. Sensorer og knapper virker stadig.</p>
+      </form>`);
+    const form=this.panel.querySelector('#motion');
+    form.onchange=()=>{
+      const inputs=[...form.querySelectorAll('input')];
+      clock.settings={rate:Number(form.querySelector('select').value),
+        off:inputs.filter(i=>PULSE.has(i.value)&&!i.checked).map(i=>i.value),
+        gif:inputs.find(i=>i.value==='gif').checked};
+      clock.refresh();
+      try{
+        localStorage.setItem(motionKey,JSON.stringify(clock.settings));
+        this.say('Gemt i denne browser.');
+      }catch{this.say('Kun aktiv indtil siden genindlæses.')}
+    };
   }
   move(){
     this.run++;
@@ -464,6 +492,7 @@ class ThemePulseCard extends HTMLElement {
   execute(command){
     switch(command){
       case 'menu':this.menu();break;
+      case 'performance':this.performanceMenu();break;
       case 'close':case 'cancel':case 'done':this.panel.close();break;
       case 'measure':this.measure();break;
       case 'move':this.move();break;

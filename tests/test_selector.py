@@ -163,3 +163,53 @@ class Selector(unittest.TestCase):
                     &&art(4,'paused')[1]!==art(4,'printing')[1]"""), key)
                 p.evaluate("art(1,'on')")
             browser.close()
+
+    def test_motion(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+            p = browser.new_page(viewport={"width":360,"height":700})
+            p.set_default_timeout(4000)
+            p.route('https://dashboard.test/**',lambda r:r.fulfill(content_type='text/html',body="""
+              <hui-masonry-view><div id="columns"><div class="column">
+              <homepulse-card></homepulse-card><ecopulse-card></ecopulse-card>
+              <weatherpulse-card></weatherpulse-card><climatepulse-card></climatepulse-card>
+              <autopulse-card></autopulse-card></div></div></hui-masonry-view>"""))
+            p.goto('https://dashboard.test/')
+            p.add_script_tag(path=str(Path(__file__).parents[1] / "dist/themepulse-card.js"))
+            p.evaluate("""() => {
+              window.cards=[...document.querySelector('.column').children];
+              for(const c of cards){
+                c.cfg={};
+                c.style.display='block';
+                c.attachShadow({mode:'open'}).innerHTML='<style>@keyframes slide{to{transform:translateX(10px)}}div{height:20px;animation:slide 2s infinite}</style><div></div>';
+              }
+              window.anchor=cards[0];
+              anchor.shadowRoot.innerHTML+='<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==">';
+              anchor.hass={user:{id:'demo'},callWS:async()=>({value:null})};
+              const tp=customElements.get('themepulse-card');
+              tp.attachSelector(anchor);
+              tp.openFromHomePulse({anchor,hass:anchor.hass,action:'menu'});
+              window.times=()=>cards.map(c=>c.shadowRoot.getAnimations()[0].currentTime);
+            }""")
+            p.locator('[data-do=performance]').click()
+            p.wait_for_function('cards.every(c=>c.pulseFrameClock?.rate===30)')
+            p.locator('[value=ecopulse-card]').uncheck()
+            a=p.evaluate('times()')
+            p.wait_for_timeout(200)
+            b=p.evaluate('times()')
+            assert a[1]==b[1] and all(a[i]<b[i] for i in [0,2,3,4])
+            p.locator('#rate').select_option('0')
+            a=p.evaluate('times()')
+            p.wait_for_timeout(180)
+            assert a==p.evaluate('times()')
+            assert p.evaluate("anchor.shadowRoot.querySelector('img').src.startsWith('data:image/png')")
+            assert p.evaluate("JSON.parse(localStorage.getItem('themepulse.motion.v1')).rate===0")
+            p.locator('[value=ecopulse-card]').check()
+            p.locator('#rate').select_option('-1')
+            p.wait_for_function("cards.every(c=>c.shadowRoot.getAnimations()[0].playState==='running')")
+            assert p.evaluate("anchor.shadowRoot.querySelector('img').src.startsWith('data:image/gif')")
+            p.evaluate("cards[1].style.display='none'")
+            p.wait_for_function("cards[1].pulseFrameClock?.rate===0")
+            p.evaluate("cards[1].style.display='block'")
+            p.wait_for_function("!cards[1].pulseFrameClock")
+            browser.close()
