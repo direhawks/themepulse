@@ -153,6 +153,7 @@ class ThemeCatalog {
     this.view=view;this.ha=ha;this.path=location.pathname;
     this.key='themepulse.themes.v1.'+this.path;
     this.pack=defaultPack();this.records=new Map();
+    this.motion=new MotionClock();
     this.scope=JSON.stringify([ha.user.id,this.key]);
     this.editing=false;
     this.changed=()=>{
@@ -277,12 +278,14 @@ class ThemeCatalog {
     this.closed=true;this.observer.disconnect();clearTimeout(this.timer);
     window.removeEventListener('focus',this.onFocus);
     for(const [c,r] of this.records)this.reset(c,r);
+    this.motion.dispose();
     this.records.clear();
   }
   apply(){
     if(this.closed)return;
     if(!this.view.isConnected||this.path!==location.pathname){this.dispose();return}
     this.scan();
+    this.motion.sync(this.records);
     this.observe();
     const wasEditing=this.editing;
     this.editing=this.isEditing();

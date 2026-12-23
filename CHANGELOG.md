@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- Add six local motion profiles, individual card switches, GIF freeze and a shared clock for visible dashboard animations. No changes to dashboard configuration or calibration.
+
 ## 1.4.1
 
 - Check for private files and generated output in CI.
