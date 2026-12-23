@@ -20,6 +20,7 @@ function readMotion(){
 class MotionClock {
   constructor(){
     this.clients=new Map();
+    this.tick=this.tick.bind(this);
     this.cards=new Map();
     this.settings=readMotion();
     this.visibility=new IntersectionObserver(entries=>{
@@ -47,19 +48,24 @@ class MotionClock {
   schedule(){
     clearTimeout(this.timer);
     if(!this.clients.size)return;
-    // Wake at the next actual deadline. A 40 ms weather frame must not have to
-    // wait for the next 33 ms power tick. Skip missed frames instead of bursting.
-    let deadline=Infinity;
-    for(const c of this.clients.values())deadline=Math.min(deadline,c.next);
-    this.timer=setTimeout(()=>{
-      const now=performance.now();
-      for(const [fn,c] of this.clients){
-        if(now+0.5<c.next)continue;
-        c.next+=c.period*Math.max(1,Math.floor((now-c.next)/c.period)+1);
-        try{fn(now)}catch(error){console.warn('ThemePulse',error);this.clients.delete(fn)}
-      }
-      this.schedule();
-    },Math.max(0,Math.ceil(deadline-performance.now())));
+    // Two nearby ticks can share a paint. Meet halfway so neither moves
+    // more than 3.5 ms. Long-term rates still follow the original deadlines.
+    let first=Infinity;
+    for(const c of this.clients.values())first=Math.min(first,c.next);
+    let last=first;
+    for(const c of this.clients.values())if(c.next<=first+7)last=Math.max(last,c.next);
+    this.batchEnd=last;
+    this.timer=setTimeout(this.tick,Math.max(0,Math.ceil((first+last)/2-performance.now())));
+  }
+  tick(){
+    const now=performance.now();
+    const due=Math.max(now,this.batchEnd);
+    for(const [fn,c] of this.clients){
+      if(c.next>due)continue;
+      c.next+=c.period*(Math.floor((due-c.next)/c.period)+1);
+      try{fn(now)}catch(error){console.warn('ThemePulse',error);this.clients.delete(fn)}
+    }
+    this.schedule();
   }
   sync(records){
     for(const [card,state] of this.cards)if(!records.has(card)){

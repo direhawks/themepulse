@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+
+- Group nearby animation deadlines without changing saved profiles or per-card rates.
+
 ## 1.6.0
 
 - Choose local FPS limits per card type in Ydeevne → Brugerdefineret. Preserve the existing profile, switches and artwork.
