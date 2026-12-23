@@ -26,7 +26,7 @@ class MotionClock {
     this.visibility=new IntersectionObserver(entries=>{
       for(const entry of entries){
         const state=this.cards.get(entry.target);
-        if(state){state.visible=entry.isIntersecting;state.refresh()}
+        if(state && state.visible!==entry.isIntersecting){state.visible=entry.isIntersecting;state.refresh()}
       }
     });
     this.refresh=()=>this.cards.forEach(s=>s.refresh());
@@ -46,7 +46,8 @@ class MotionClock {
     return ()=>{if(this.clients.delete(fn))this.schedule()};
   }
   schedule(){
-    clearTimeout(this.timer);
+    if(this.timer!=null)clearTimeout(this.timer);
+    this.timer=null;
     if(!this.clients.size)return;
     // Two nearby ticks can share a paint. Meet halfway so neither moves
     // more than 3.5 ms. Long-term rates still follow the original deadlines.
@@ -58,6 +59,7 @@ class MotionClock {
     this.timer=setTimeout(this.tick,Math.max(0,Math.ceil((first+last)/2-performance.now())));
   }
   tick(){
+    this.timer=null;
     const now=performance.now();
     const due=Math.max(now,this.batchEnd);
     for(const [fn,c] of this.clients){
@@ -151,6 +153,8 @@ class MotionCard {
     this.collect();
   }
   collect(){
+    // A synchronous refresh also covers any pending mutation scan.
+    if(this.pending){cancelAnimationFrame(this.pending);this.pending=0}
     if(this.card.localName==='homepulse-card'){
       for(const [img,restore] of this.stills)if(!this.freeze||!this.root.contains(img)){
         restore();this.stills.delete(img);
