@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- Choose local FPS limits per card type in Ydeevne → Brugerdefineret. Preserve the existing profile, switches and artwork.
+- Schedule independent frame deadlines so the 30 FPS profile can display 25 FPS weather scenes without rounding down to 15.
+
 ## 1.5.0
 
 - Add six local motion profiles, individual card switches, GIF freeze and a shared clock for visible dashboard animations. No changes to dashboard configuration or calibration.

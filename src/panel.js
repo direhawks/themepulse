@@ -282,21 +282,34 @@ class ThemePulseCard extends HTMLElement {
   performanceMenu(){
     const clock=catalogFor(this.homeAnchor||this,this.ha)?.motion;
     if(!clock)return this.say('Åbn menuen fra dit dashboard.');
-    const {rate,off,gif}=clock.settings;
+    const {rate,off,gif,rates}=clock.settings;
     const toggle=(key,name,on)=>`<label class="motion-row">${name}<input type="checkbox" value="${key}" ${on?'checked':''}></label>`;
     this.present('Ydeevne',`<form id="motion">
       <label for="rate">Animationsprofil</label>
       <select id="rate">${[...motionRates].map(([n,label])=>`<option value="${n}" ${n===rate?'selected':''}>${label}</option>`).join('')}</select>
       <p class="caption">Gælder kun i denne browser. FPS er en øvre grænse for effekter. GIF-ikoner bruger deres egen hastighed.</p>
       <div class="legend">Animationer pr. korttype</div>
-      ${[...PULSE].map(([key,name])=>toggle(key,name,!off.includes(key))).join('')}
+      <div id="shared-rates" ${rate===customRate?'hidden':''}>
+        ${[...PULSE].map(([key,name])=>toggle(key,name,!off.includes(key))).join('')}
+      </div>
+      <div id="card-rates" ${rate===customRate?'':'hidden'}>
+        ${[...PULSE].map(([key,name])=>`<label class="motion-row">${name}
+          <select data-card-rate="${key}">${cardRates.map(n=>
+            `<option value="${n}" ${n===rates[key]?'selected':''}>${n<0?'Original':n===0?'Statisk':n+' FPS'}</option>`).join('')}</select>
+        </label>`).join('')}
+        <p class="caption">Vejrscener tegnes med op til 25 FPS og fugtbølger med op til 20 FPS. Original følger kortets egen hastighed.</p>
+      </div>
       ${toggle('gif','GIF-ikoner i HomePulse',gif)}
       <p class="caption">Slå én korttype fra ad gangen for at måle forskellen. Statisk sætter alle effekter på pause. Sensorer og knapper virker stadig.</p>
       </form>`);
     const form=this.panel.querySelector('#motion');
     form.onchange=()=>{
       const inputs=[...form.querySelectorAll('input')];
-      clock.settings={rate:Number(form.querySelector('select').value),
+      const rate=Number(form.querySelector('#rate').value);
+      form.querySelector('#shared-rates').hidden=rate===customRate;
+      form.querySelector('#card-rates').hidden=rate!==customRate;
+      clock.settings={rate,
+        rates:Object.fromEntries([...form.querySelectorAll('[data-card-rate]')].map(el=>[el.dataset.cardRate,Number(el.value)])),
         off:inputs.filter(i=>PULSE.has(i.value)&&!i.checked).map(i=>i.value),
         gif:inputs.find(i=>i.value==='gif').checked};
       clock.refresh();

@@ -1,6 +1,10 @@
 // One clock per dashboard. Only continuous decoration participates.
 // HA state changes, interactions and finite transitions remain on their normal path.
-const motionRates = new Map([[-1,'Original'],[60,'Høj kvalitet · 60 FPS'],
+const customRate=-2;
+const cardRates=[-1,0,5,10,15,20,25,30,45,60];
+const suggestedRates={'homepulse-card':15,'weatherpulse-card':25,'climatepulse-card':15,
+  'ecopulse-card':30,'autopulse-card':15};
+const motionRates = new Map([[customRate,'Brugerdefineret'],[-1,'Original'],[60,'Høj kvalitet · 60 FPS'],
   [30,'Balanceret · 30 FPS'],[15,'Energibesparende · 15 FPS'],
   [10,'Ultra energibesparende · 10 FPS'],[0,'Statisk']]);
 const motionKey='themepulse.motion.v1';
@@ -8,6 +12,8 @@ function readMotion(){
   let p;
   try { p=JSON.parse(localStorage.getItem(motionKey)); } catch {}
   return {rate:motionRates.has(p?.rate)?p.rate:30,
+    rates:Object.fromEntries([...PULSE.keys()].map(k=>[k,
+      cardRates.includes(p?.rates?.[k])?p.rates[k]:suggestedRates[k]])),
     off:[...PULSE.keys()].filter(k=>Array.isArray(p?.off)&&p.off.includes(k)),gif:p?.gif!==false};
 }
 
@@ -32,27 +38,28 @@ class MotionClock {
   subscribe(fn,rate){
     if(rate<=0)return ()=>{};
     const period=1000/rate;
-    this.clients.set(fn,{period,next:performance.now()+period});
+    // A common origin keeps equal rates in phase, including after navigating back.
+    const next=(Math.floor(performance.now()/period)+1)*period;
+    this.clients.set(fn,{period,next});
     this.schedule();
     return ()=>{if(this.clients.delete(fn))this.schedule()};
   }
   schedule(){
     clearTimeout(this.timer);
     if(!this.clients.size)return;
-    const period=Math.min(...Array.from(this.clients.values(),c=>c.period));
-    const now=performance.now();
-    if(!this.deadline||this.deadline<=now||this.deadline>now+period)this.deadline=now+period;
+    // Wake at the next actual deadline. A 40 ms weather frame must not have to
+    // wait for the next 33 ms power tick. Skip missed frames instead of bursting.
+    let deadline=Infinity;
+    for(const c of this.clients.values())deadline=Math.min(deadline,c.next);
     this.timer=setTimeout(()=>{
       const now=performance.now();
-      this.deadline=Math.max(now,this.deadline)+period;
       for(const [fn,c] of this.clients){
-        if(now+1<c.next)continue;
-        c.next+=c.period;
-        if(c.next<=now)c.next=now+c.period;
+        if(now+0.5<c.next)continue;
+        c.next+=c.period*Math.max(1,Math.floor((now-c.next)/c.period)+1);
         try{fn(now)}catch(error){console.warn('ThemePulse',error);this.clients.delete(fn)}
       }
       this.schedule();
-    },Math.ceil(this.deadline-now));
+    },Math.max(0,Math.ceil(deadline-performance.now())));
   }
   sync(records){
     for(const [card,state] of this.cards)if(!records.has(card)){
@@ -119,8 +126,10 @@ class MotionCard {
     this.refresh();
   }
   refresh(){
-    const {rate,off,gif}=this.clock.settings;
-    const limit=document.hidden||!this.visible||off.includes(this.card.localName)?0:rate;
+    const {rate,off,gif,rates}=this.clock.settings;
+    const type=this.card.localName;
+    const selected=rate===customRate?rates[type]:off.includes(type)?0:rate;
+    const limit=document.hidden||!this.visible?0:selected;
     if(this.rate!==limit){
       this.stop?.();
       this.stop=null;
@@ -128,8 +137,7 @@ class MotionCard {
       if(limit<0)delete this.card.pulseFrameClock;
       else this.card.pulseFrameClock={
         rate:limit,
-        // Align expensive canvas frames with whole CSS ticks, e.g. 15 on 30 Hz.
-        subscribe:(fn,max)=>this.clock.subscribe(fn,limit?limit/Math.ceil(limit/max):0)
+        subscribe:(fn,max)=>this.clock.subscribe(fn,Math.min(limit,max))
       };
       this.card.dispatchEvent(new Event('pulse-clock-change'));
     }
