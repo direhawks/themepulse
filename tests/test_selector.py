@@ -193,6 +193,13 @@ class Selector(unittest.TestCase):
             }""")
             p.locator('[data-do=performance]').click()
             p.wait_for_function('cards.every(c=>c.pulseFrameClock?.rate===30)')
+            # The 30 FPS profile must allow a 25 Hz weather scene.
+            p.evaluate('''() => {
+              window.ticks=0;
+              window.stopScene=cards[2].pulseFrameClock.subscribe(()=>ticks++,25);
+            }''')
+            p.wait_for_timeout(1000)
+            assert p.evaluate('stopScene();ticks') >= 19
             p.locator('[value=ecopulse-card]').uncheck()
             a=p.evaluate('times()')
             p.wait_for_timeout(200)
@@ -212,4 +219,22 @@ class Selector(unittest.TestCase):
             p.wait_for_function("cards[1].pulseFrameClock?.rate===0")
             p.evaluate("cards[1].style.display='block'")
             p.wait_for_function("!cards[1].pulseFrameClock")
+            profile=p.locator('#rate')
+            profile.select_option(label='Brugerdefineret')
+            limits='cards.map(c=>c.pulseFrameClock?.rate??-1)'
+            assert p.evaluate(limits)==[15,30,25,15,15]
+            eco=p.locator('[data-card-rate=ecopulse-card]')
+            assert eco.locator('option').all_text_contents()==[
+                'Original','Statisk','5 FPS','10 FPS','15 FPS','20 FPS','25 FPS','30 FPS','45 FPS','60 FPS']
+            eco.focus()
+            eco.press('ArrowDown')
+            p.locator('[data-card-rate=weatherpulse-card]').select_option('0')
+            p.locator('[data-card-rate=autopulse-card]').select_option('-1')
+            assert p.evaluate(limits)==[15,45,0,15,-1]
+            assert p.evaluate("JSON.parse(localStorage.getItem('themepulse.motion.v1')).rates['ecopulse-card']===45")
+            profile.select_option('15')
+            assert p.evaluate(limits)==[15]*5
+            profile.select_option(label='Brugerdefineret')
+            assert p.evaluate(limits)==[15,45,0,15,-1]
+            assert p.locator('#motion').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
             browser.close()

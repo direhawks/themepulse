@@ -127,3 +127,5 @@ dialog.move{border:0;border-radius:0;max-height:none;max-width:none;width:var(--
 #motion .legend{margin:20px 0 4px;color:var(--tp-mint)}
 .motion-row{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-bottom:1px solid var(--tp-line);cursor:pointer}
 .motion-row input{width:20px;height:20px;accent-color:var(--tp-mint)}
+#motion .motion-row select{width:46%;min-width:0;margin:4px 0;padding:10px 6px}
+#motion select:focus-visible{outline:2px solid var(--tp-mint);outline-offset:1px}
