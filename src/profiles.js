@@ -47,7 +47,7 @@ function pulseList(view){
   const result=[];
   function walk(node){
     if(PULSE.has(node.localName)){if(configOf(node)&&node.shadowRoot)result.push(node);return;}
-    if(node.localName==='themepulse-card'||node.localName==='hui-media-control-card')return;
+    if(node.localName==='flappulse-card'||node.localName==='themepulse-card'||node.localName==='hui-media-control-card')return;
     for(const child of node.children)walk(child);
     if(node.shadowRoot)walk(node.shadowRoot);
   }

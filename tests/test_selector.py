@@ -200,10 +200,19 @@ class Selector(unittest.TestCase):
             }''')
             p.wait_for_timeout(1000)
             assert p.evaluate('stopScene();ticks') >= 19
+            # A stale subscriber must stop even if the card forgot to unsubscribe.
+            p.evaluate('''() => {
+              window.oldClock=cards[1].pulseFrameClock;
+              window.staleTicks=0;
+              oldClock.subscribe(()=>staleTicks++,30);
+            }''')
             p.locator('[value=ecopulse-card]').uncheck()
+            p.wait_for_function('cards[1].pulseFrameClock?.rate===0')
+            before=p.evaluate('oldClock.subscribe(()=>staleTicks++,30);staleTicks')
             a=p.evaluate('times()')
             p.wait_for_timeout(200)
             b=p.evaluate('times()')
+            assert p.evaluate('staleTicks')==before
             assert a[1]==b[1] and all(a[i]<b[i] for i in [0,2,3,4])
             p.locator('#rate').select_option('0')
             a=p.evaluate('times()')

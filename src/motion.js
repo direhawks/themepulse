@@ -114,7 +114,8 @@ class MotionCard {
     this.card=card;
     this.clock=clock;
     this.root=card.shadowRoot;
-    this.visible=true;
+    this.visible=false;
+    this.subscriptions=new Set();
     this.animations=new Map();
     this.stills=new Map();
     this.queue=()=>{
@@ -133,6 +134,10 @@ class MotionCard {
     if(card.localName==='homepulse-card')this.root.addEventListener('load',this.queue,true);
     this.refresh();
   }
+  stopClients(){
+    for(const cancel of this.subscriptions)cancel();
+    this.subscriptions.clear();
+  }
   refresh(){
     const {rate,off,gif,rates}=this.clock.settings;
     const type=this.card.localName;
@@ -141,12 +146,20 @@ class MotionCard {
     if(this.rate!==limit){
       this.stop?.();
       this.stop=null;
+      this.stopClients();
       this.rate=limit;
       if(limit<0)delete this.card.pulseFrameClock;
-      else this.card.pulseFrameClock={
-        rate:limit,
-        subscribe:(fn,max)=>this.clock.subscribe(fn,Math.min(limit,max))
-      };
+      else {
+        const handle=this.card.pulseFrameClock={
+          rate:limit,
+          subscribe:(fn,max)=>{
+            if(!limit||this.card.pulseFrameClock!==handle)return ()=>{};
+            const cancel=this.clock.subscribe(now=>fn(now),Math.min(limit,max));
+            this.subscriptions.add(cancel);
+            return ()=>{if(this.subscriptions.delete(cancel))cancel()};
+          }
+        };
+      }
       this.card.dispatchEvent(new Event('pulse-clock-change'));
     }
     this.freeze=limit===0||!gif;
@@ -200,6 +213,7 @@ class MotionCard {
     this.root.removeEventListener('load',this.queue,true);
     cancelAnimationFrame(this.pending);
     this.stop?.();
+    this.stopClients();
     this.release();
     this.stills.forEach(restore=>restore());
     delete this.card.pulseFrameClock;

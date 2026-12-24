@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.3
+
+- Wait for visibility before starting motion. Remove stale canvas subscriptions when a card is hidden, removed or changes rate. Skip FlapPulse internals during theme discovery.
+
 ## 1.6.2
 
 - Avoid duplicate visibility and animation scans and redundant timer cancellations without changing frame deadlines.
