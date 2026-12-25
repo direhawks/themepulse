@@ -16,6 +16,10 @@ For a floating button instead, choose **Add card → ThemePulse** as the last st
 
 If you manage dashboard resources in YAML, register `/hacsfiles/themepulse/themepulse-card.js` as a module. Avoid loading a second copy from a manual installation.
 
+## Card editor preview
+
+ThemePulse mirrors the current dashboard background, theme variables and card width (when identifiable) into Home Assistant’s card editor preview. Original remains active during editing to protect your dashboard configuration. The option is enabled by default; toggle **Synkroniser dashboard-preview** in the ThemePulse menu for this browser.
+
 ## Calibration
 
 - **Bland temaer** combines a style per Pulse app with optional HomePulse icons and clock, palette, background and opacity. Choose Original for an app to leave its surfaces unchanged. Save a named mix or edit it later.

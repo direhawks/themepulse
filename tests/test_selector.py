@@ -278,3 +278,91 @@ class Selector(unittest.TestCase):
           stops.forEach(stop=>stop());
           assert.equal(callback,null);
         """],check=True)
+
+    def test_preview_mirrors_original_dashboard_and_cleans_up(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+            p = browser.new_page(viewport={"width": 1200, "height": 800})
+            p.set_default_timeout(4500)
+            p.set_content('<home-assistant></home-assistant>')
+            p.add_script_tag(path=str(Path(__file__).parents[1] / "dist/themepulse-card.js"))
+            p.evaluate("""() => {
+                const shell=document.querySelector('home-assistant').attachShadow({mode:'open'});
+                shell.innerHTML='<hui-root></hui-root>';
+                const root=shell.querySelector('hui-root').attachShadow({mode:'open'});
+                root.innerHTML=`<hui-view-container style="display:block;background-color:#26333e">
+                  <hui-view-background style="display:block;position:absolute;opacity:.65;background:linear-gradient(#8194af,#273543) center/cover no-repeat"></hui-view-background>
+                  <hui-masonry-view style="display:block;--primary-background-color:#202b35;--primary-text-color:#f0e2d4;color:#f0e2d4;font-family:serif">
+                    <div id="columns"><div class="column" style="width:392px">
+                      <hui-card style="display:block;width:384px"><homepulse-card></homepulse-card></hui-card>
+                    </div></div></hui-masonry-view>
+                </hui-view-container>`;
+                window.shell=shell;window.wall=root.querySelector('hui-view-background');
+                window.view=root.querySelector('hui-masonry-view');
+                view.lovelace={editMode:false};
+                const wrapper=view.querySelector('hui-card');
+                wrapper.config={type:'vertical-stack',cards:[{type:'custom:homepulse-card'}]};
+                const anchor=wrapper.querySelector('homepulse-card');
+                anchor.cfg={groups:[{items:[{kind:'theme'}]}]};
+                anchor.attachShadow({mode:'open'});
+                anchor.setConfig=c=>anchor.cfg=c;
+                anchor.setThemePulseState=()=>{};
+                window.saved={version:1,active:'original',original:null,custom:[]};
+                window.requests=[];
+                anchor.hass={user:{id:'demo'},callWS:async m=>{
+                  requests.push(m.type);
+                  if(m.type==='frontend/get_user_data')return {value:structuredClone(saved)};
+                  saved=structuredClone(m.value);
+                }};
+                customElements.get('themepulse-card').attachSelector(anchor);
+                window.openEditor=()=>{
+                  const dialog=document.createElement('hui-dialog-edit-card');
+                  dialog._params={cardConfig:wrapper.config};
+                  dialog.attachShadow({mode:'open'}).innerHTML='<style>.element-preview{width:500px;background:#111} hui-card{display:block;padding:10px} .editor{background:#aaa}</style><div class="editor">Edit</div><div class="element-preview"><hui-card></hui-card></div>';
+                  shell.append(dialog);window.editor=dialog;
+                };
+                window.readPreview=()=>{
+                  const preview=editor.shadowRoot.querySelector('.element-preview');
+                  const css=getComputedStyle(preview),layer=getComputedStyle(preview,'::before');
+                  return {base:css.backgroundColor,image:layer.backgroundImage,opacity:layer.opacity,
+                    text:css.getPropertyValue('--primary-text-color').trim(),
+                    width:preview.firstElementChild.getBoundingClientRect().width,
+                    editor:getComputedStyle(editor.shadowRoot.querySelector('.editor')).backgroundColor,
+                    sheets:editor.shadowRoot.adoptedStyleSheets.length};
+                };
+            }""")
+            p.evaluate("openEditor()")
+            self.assertEqual(p.evaluate("readPreview().sheets"), 0)
+            # Original edit mode can be a JS property only (no added class).
+            p.evaluate("view.lovelace.editMode=true")
+            p.wait_for_function("readPreview().sheets===1")
+            result = p.evaluate("readPreview()")
+            self.assertEqual(result["base"], "rgb(38, 51, 62)")
+            self.assertIn("rgb(129, 148, 175)", result["image"])
+            self.assertEqual(result["opacity"], "0.65")
+            self.assertEqual(result["text"], "#f0e2d4")
+            self.assertEqual(result["width"], 384)
+            self.assertEqual(result["editor"], "rgb(170, 170, 170)")
+            p.evaluate("wall.style.backgroundImage='linear-gradient(red, blue)'")
+            p.wait_for_function("readPreview().image.includes('rgb(255, 0, 0)')")
+            # Dialog re-render and close must not retain an injected sheet.
+            p.evaluate("editor.remove()")
+            p.wait_for_function("readPreview().sheets===0")
+            p.evaluate("openEditor()")
+            p.wait_for_function("readPreview().sheets===1")
+            p.evaluate("view.lovelace.editMode=false")
+            p.wait_for_function("readPreview().sheets===0")
+            self.assertEqual(p.evaluate("readPreview().base"), "rgb(17, 17, 17)")
+            self.assertNotIn("frontend/set_user_data", p.evaluate("requests"))
+            # The preference is local and can be disabled from the normal menu.
+            p.evaluate("""() => {
+                const anchor=view.querySelector('homepulse-card');
+                customElements.get('themepulse-card').openFromHomePulse({anchor,hass:anchor.hass,action:'menu'});
+            }""")
+            p.locator('[data-do=preview]').click()
+            expect(p.locator('[data-do=preview]')).to_contain_text("Fra")
+            p.locator('themepulse-card dialog').press("Escape")
+            p.evaluate("view.lovelace.editMode=true")
+            p.wait_for_timeout(450)
+            self.assertEqual(p.evaluate("readPreview().sheets"), 0)
+            browser.close()
