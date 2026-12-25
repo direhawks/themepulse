@@ -154,6 +154,7 @@ class ThemeCatalog {
     this.key='themepulse.themes.v1.'+this.path;
     this.pack=defaultPack();this.records=new Map();
     this.motion=new MotionClock();
+    this.preview=new EditorPreview(view);
     this.scope=JSON.stringify([ha.user.id,this.key]);
     this.editing=false;
     this.changed=()=>{
@@ -168,7 +169,7 @@ class ThemeCatalog {
     // Some HA versions only update a JS property when toggling edit mode.
     this.watchEdit=setInterval(()=>{
       if(!view.isConnected||this.path!==location.pathname)this.dispose();
-      else if(this.editing||this.busy||this.pack.active!=='original')this.checkEditing();
+      else if(this.editing||this.busy||this.pack.active!=='original'||view.lovelace?.editMode||view._lovelace?.editMode)this.checkEditing();
     },300);
     this.onFocus=()=>{if(!view.isConnected)this.dispose();else if(!this.busy&&!openController?.panel.open)this.load().catch(()=>{this.failed=true})};
     window.addEventListener('focus',this.onFocus);
@@ -279,6 +280,7 @@ class ThemeCatalog {
     window.removeEventListener('focus',this.onFocus);
     for(const [c,r] of this.records)this.reset(c,r);
     this.motion.dispose();
+    this.preview.stop();
     this.records.clear();
   }
   apply(){
@@ -315,6 +317,7 @@ class ThemeCatalog {
       if(r.sheet&&r.css!==css){r.sheet.replaceSync(css);r.css=css}
       card.setThemePulseState?.(this.pack.active!=='original');
     }
+    if(editing)this.preview.start();else this.preview.stop();
   }
   async update(fn){
     await editResets.get(this.scope);

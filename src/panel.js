@@ -271,6 +271,7 @@ class ThemePulseCard extends HTMLElement {
     const saved=this.legacy();
     this.present('Vælg tema',`<div id="themes">Original</div>
       ${option("performance","Ydeevne","Animationsprofil og test af kort på denne enhed","pulse")}
+      ${this.source()!=='demo'?option('preview','Synkroniser dashboard-preview',previewEnabled?'Til · klik for at slå fra':'Fra · klik for at slå til','layout'):''}
       <div class="legend"><span>Kalibrering</span></div>
       ${option('measure','Kalibrér dashboard','Mål kolonner, kort og ledig plads','pulse')}
       ${option('stored','Hent fra HA','Åbn den seneste måling, du har gemt på HA','save')}
@@ -506,6 +507,7 @@ class ThemePulseCard extends HTMLElement {
     switch(command){
       case 'menu':this.menu();break;
       case 'performance':this.performanceMenu();break;
+      case 'preview':togglePreview();this.menu();break;
       case 'close':case 'cancel':case 'done':this.panel.close();break;
       case 'measure':this.measure();break;
       case 'move':this.move();break;
