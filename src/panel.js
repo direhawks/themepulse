@@ -295,7 +295,7 @@ class ThemePulseCard extends HTMLElement {
       </div>
       <div id="card-rates" ${rate===customRate?'':'hidden'}>
         ${[...PULSE].map(([key,name])=>`<label class="motion-row">${name}
-          <select data-card-rate="${key}">${cardRates.map(n=>
+          <select data-card-rate="${key}">${ratesFor(key).map(n=>
             `<option value="${n}" ${n===rates[key]?'selected':''}>${n<0?'Original':n===0?'Statisk':n+' FPS'}</option>`).join('')}</select>
         </label>`).join('')}
         <p class="caption">Vejrscener tegnes med op til 25 FPS og fugtbølger med op til 20 FPS. Original følger kortets egen hastighed.</p>

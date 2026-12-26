@@ -2,6 +2,7 @@
 // HA state changes, interactions and finite transitions remain on their normal path.
 const customRate=-2;
 const cardRates=[-1,0,5,10,15,20,25,30,45,60];
+const ratesFor=key=>key==='ecopulse-card'?[...cardRates,90,120]:cardRates;
 const suggestedRates={'homepulse-card':15,'weatherpulse-card':25,'climatepulse-card':15,
   'ecopulse-card':30,'autopulse-card':15};
 const motionRates = new Map([[customRate,'Brugerdefineret'],[-1,'Original'],[60,'Høj kvalitet · 60 FPS'],
@@ -13,7 +14,7 @@ function readMotion(){
   try { p=JSON.parse(localStorage.getItem(motionKey)); } catch {}
   return {rate:motionRates.has(p?.rate)?p.rate:30,
     rates:Object.fromEntries([...PULSE.keys()].map(k=>[k,
-      cardRates.includes(p?.rates?.[k])?p.rates[k]:suggestedRates[k]])),
+      ratesFor(k).includes(p?.rates?.[k])?p.rates[k]:suggestedRates[k]])),
     off:[...PULSE.keys()].filter(k=>Array.isArray(p?.off)&&p.off.includes(k)),gif:p?.gif!==false};
 }
 
