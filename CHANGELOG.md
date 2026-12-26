@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.5
+
+- Offer 90 and 120 FPS for EcoPulse in the custom performance profile. Keep existing preferences and all other card limits unchanged.
+
 ## 1.6.4
 
 - Mirror the live Original dashboard background, inherited theme variables and Masonry card width in the Home Assistant card editor preview, including stack cards. Toggle the browser-local preference in ThemePulse. No changes to the saved card or editor configuration.

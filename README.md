@@ -40,4 +40,4 @@ Run `node scripts/build.mjs` to build the HACS module and an offline dashboard w
 
 Open **Ydeevne** in the theme menu. Balanced (default) caps continuous CSS effects at 30 FPS. Choose Original for native timing or pause individual card types for comparison. Settings stay in this browser and do not change dashboard YAML. Local GIF icons can be frozen separately. Install WeatherPulse 1.3.0 and ClimatePulse 1.4.0 or later for canvas pacing. Live camera streams and media players are outside these controls.
 
-**Brugerdefineret** remembers independent limits for each card type (Original, static or 5–60 FPS). Suggested limits are 30 for EcoPulse, 25 for WeatherPulse and 15 for the rest. Weather scenes and humidity waves retain their native ceilings of 25 and 20 FPS. Switching profiles keeps your custom limits.
+**Brugerdefineret** remembers independent limits for each card type (Original, static or 5–60 FPS, plus 90 and 120 FPS for EcoPulse on compatible displays). Suggested limits are 30 for EcoPulse, 25 for WeatherPulse and 15 for the rest. Weather scenes and humidity waves retain their native ceilings of 25 and 20 FPS. Switching profiles keeps your custom limits.

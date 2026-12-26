@@ -234,7 +234,11 @@ class Selector(unittest.TestCase):
             assert p.evaluate(limits)==[15,30,25,15,15]
             eco=p.locator('[data-card-rate=ecopulse-card]')
             assert eco.locator('option').all_text_contents()==[
-                'Original','Statisk','5 FPS','10 FPS','15 FPS','20 FPS','25 FPS','30 FPS','45 FPS','60 FPS']
+                'Original','Statisk','5 FPS','10 FPS','15 FPS','20 FPS','25 FPS','30 FPS','45 FPS','60 FPS','90 FPS','120 FPS']
+            for rate in [90,120]:
+                eco.select_option(str(rate))
+                assert p.evaluate(limits)==[15,rate,25,15,15]
+            eco.select_option('30')
             eco.focus()
             eco.press('ArrowDown')
             p.locator('[data-card-rate=weatherpulse-card]').select_option('0')
