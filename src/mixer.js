@@ -1,5 +1,6 @@
 function mixEditor(form,initial,base,colors){
   const m={...defaultMix(),...initial};
+  if(Object.hasOwn(retiredTrash,m.trashDesign))m.trashDesign=retiredTrash[m.trashDesign];
   const options=PRESETS.map(p=>`<option value="${p.id}">${p.id} · ${clean(p.name)}</option>`).join('');
   const select=(key,label,first)=>`<label class="mixRow"><span>${label}</span>
     <select data-part="${key}">${first}${options}</select></label>`;
