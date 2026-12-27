@@ -1,15 +1,17 @@
 // A mix only contains preset IDs and presentation values. No CSS from storage.
+const trashDesigns=["Terrarium", "Paper Peaks", "Moon Pool", "City Grid", "Prism", "Botanical", "Tide Chart", "Nordic Clay", "Signal Ring", "Parcel Lab", "Rail Station", "Arcade Alley", "Enamel Sign", "Vinyl Club", "Polaroid", "Workshop", "Nixie Tube", "Post Office", "Space Age", "Luggage Tag", "Launch Pad", "Curious Fox", "Harbour Crane", "Jack in the Box", "Night Train", "Sorting Robot", "Magic Hat", "Garden Swing", "Deep Dive", "Balloon Ride"];
 const mixKeys=[...PULSE.keys(),'icons','clock','palette','wall'];
 const opacityKeys=['wallOpacity','cardOpacity','tileOpacity','accentOpacity','detailOpacity'];
 const presetFor=id=>PRESETS.find(p=>p.id===id);
 function defaultMix(){
-  return {...Object.fromEntries(mixKeys.map(k=>[k,'follow'])),wall:'original',wallColor:'#182635',
+  return {...Object.fromEntries(mixKeys.map(k=>[k,'follow'])),trashDesign:'follow',wall:'original',wallColor:'#182635',
     ...Object.fromEntries(opacityKeys.map(k=>[k,100]))};
 }
 function validMix(m){
   return m&&shape(m,Object.keys(defaultMix()))&&hex(m.wallColor)&&
     opacityKeys.every(k=>Number.isInteger(m[k])&&m[k]>=0&&m[k]<=100)&&
-    mixKeys.every(k=>presetFor(m[k])||(k==='wall'?['custom','original']:['original','follow']).includes(m[k]));
+    (m.trashDesign===undefined||m.trashDesign==='follow'||trashDesigns.includes(m.trashDesign))&&
+    mixKeys.every(k=>(k==='trashpulse-card'&&m[k]===undefined)||presetFor(m[k])||(k==='wall'?['custom','original']:['original','follow']).includes(m[k]));
 }
 const alpha=(hexColor,n)=>n===100?hexColor:hexColor+Math.round(255*n/100).toString(16).padStart(2,'0');
 function backdrop(m){
@@ -21,7 +23,7 @@ function backdrop(m){
 function cardDesign(type,profile){
   const {paint,mix:m}=profile;
   if(!m)return {surface:paint,icons:paint,clock:paint};
-  const source=m[type];
+  const source=m[type]??'follow';
   const base=source==='follow'?profile.base:presetFor(source);
   const palette=profile.colors||presetFor(m.palette);
   const tint=palette||base;
@@ -64,3 +66,4 @@ function surfaceExtras(type,m,s){
   }
   return css;
 }
+

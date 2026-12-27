@@ -1,5 +1,5 @@
 function mixEditor(form,initial,base,colors){
-  const m=initial||defaultMix();
+  const m={...defaultMix(),...initial};
   const options=PRESETS.map(p=>`<option value="${p.id}">${p.id} · ${clean(p.name)}</option>`).join('');
   const select=(key,label,first)=>`<label class="mixRow"><span>${label}</span>
     <select data-part="${key}">${first}${options}</select></label>`;
@@ -16,6 +16,8 @@ function mixEditor(form,initial,base,colors){
     <div class="mixSection">Kort</div>
     <p>Vælg en stil pr. app. Original fritager kortet for fælles farver og opacitet.</p>
     ${[...PULSE].map(([key,title])=>select(key,title,follow(start?'Basis · '+start.name:'Basis · HA')+original)).join('')}
+    <label class="mixRow"><span>TrashPulse · design</span>
+      <select data-part="trashDesign">${follow('Fra kortet')}${trashDesigns.map(n=>`<option>${n}</option>`).join('')}</select></label>
     <div class="mixSection">HomePulse</div>
     ${select('icons','Ikoner',follow('Følg HomePulse')+original)}
     ${select('clock','Ur',follow('Følg HomePulse')+original)}
@@ -54,3 +56,4 @@ function mixEditor(form,initial,base,colors){
   update();
   return read;
 }
+

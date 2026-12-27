@@ -7,6 +7,10 @@ function appSurface(p,type){
   const trim=pixel?`${edge},inset 0 3px ${ink}14,inset 0 -3px #0004`:edge;
   const band=`linear-gradient(145deg,${bg},${panel})`;
   const accentText=`color-mix(in srgb,${accent} 75%,${ink})`;
+  if(type==='trashpulse-card')return `
+    ha-card{background:${bg}!important}
+    section button{--base:${tile}!important;--fg:${ink}!important;box-shadow:${trim}}
+    section button small{color:${ink}}`;
   if(type==='weatherpulse-card')return `
     ha-card,.future{background:${band}!important;color:${ink}!important}
     .forecast button[data-day]{--tint:${panel}!important;background:linear-gradient(160deg,color-mix(in srgb,${alt} 11%,${tile}),${tile} 75%)!important;
@@ -81,3 +85,4 @@ function weatherSprites(p){
       :is(${target}) .wp-icon>*{opacity:0!important}`;
   }).join('');
 }
+

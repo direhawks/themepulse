@@ -2,7 +2,7 @@
 const PULSE = new Map([
   ['homepulse-card', 'HomePulse'], ['weatherpulse-card', 'WeatherPulse'],
   ['climatepulse-card', 'ClimatePulse'], ['ecopulse-card', 'EcoPulse'],
-  ['autopulse-card', 'AutoPulse']
+  ['autopulse-card', 'AutoPulse'], ['trashpulse-card', 'TrashPulse']
 ]);
 const round = value => Math.round(value * 100) / 100;
 const px = value => parseFloat(value) || 0;
@@ -197,3 +197,4 @@ function geometry(card) {
     viewportBottom:round(limit), free:round(room-used), warnings
   };
 }
+

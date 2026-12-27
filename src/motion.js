@@ -2,9 +2,9 @@
 // HA state changes, interactions and finite transitions remain on their normal path.
 const customRate=-2;
 const cardRates=[-1,0,5,10,15,20,25,30,45,60];
-const ratesFor=key=>key==='ecopulse-card'?[...cardRates,90,120]:cardRates;
+const ratesFor=key=>['ecopulse-card','trashpulse-card'].includes(key)?[...cardRates,90,120]:cardRates;
 const suggestedRates={'homepulse-card':15,'weatherpulse-card':25,'climatepulse-card':15,
-  'ecopulse-card':30,'autopulse-card':15};
+  'ecopulse-card':30,'autopulse-card':15,'trashpulse-card':15};
 const motionRates = new Map([[customRate,'Brugerdefineret'],[-1,'Original'],[60,'Høj kvalitet · 60 FPS'],
   [30,'Balanceret · 30 FPS'],[15,'Energibesparende · 15 FPS'],
   [10,'Ultra energibesparende · 10 FPS'],[0,'Statisk']]);
@@ -221,3 +221,4 @@ class MotionCard {
     this.card.dispatchEvent(new Event('pulse-clock-change'));
   }
 }
+

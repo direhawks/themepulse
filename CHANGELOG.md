@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+Add TrashPulse to the profile mixer and frame clock. Existing profiles keep their original defaults.
+
 ## 1.6.5
 
 - Offer 90 and 120 FPS for EcoPulse in the custom performance profile. Keep existing preferences and all other card limits unchanged.
@@ -71,3 +75,4 @@ First public release of ThemePulse for Home Assistant.
 - Tap the floating button to move it or review a saved calibration. Hold it to measure all three columns, card sizes, gaps, zoom and available height.
 - Save a reference in this browser, copy the measurements or download a JSON file on this device.
 - Keep the dashboard's original appearance and controls. This release adds calibration only.
+
