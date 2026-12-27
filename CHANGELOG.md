@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+
+Update TrashPulse designs and migrate retired collection presets without invalidating saved profiles.
+
 ## 1.8.0
 
 Select ten new animated TrashPulse scenes in the mixer. Preserve local tile colour overrides.

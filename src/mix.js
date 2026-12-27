@@ -1,5 +1,6 @@
 // A mix only contains preset IDs and presentation values. No CSS from storage.
-const trashDesigns=["Terrarium", "Paper Peaks", "Moon Pool", "City Grid", "Prism", "Botanical", "Tide Chart", "Nordic Clay", "Signal Ring", "Parcel Lab", "Rail Station", "Arcade Alley", "Enamel Sign", "Vinyl Club", "Polaroid", "Workshop", "Nixie Tube", "Post Office", "Space Age", "Luggage Tag", "Launch Pad", "Curious Fox", "Harbour Crane", "Jack in the Box", "Night Train", "Sorting Robot", "Magic Hat", "Garden Swing", "Deep Dive", "Balloon Ride", "Kerbside", "Night Loader", "Dockside", "Paper Press", "Bottle Line", "Urban Sweeper", "Timber Yard", "Skip Express", "Canal Cleanup", "Depot Shift"];
+const trashDesigns=["Terrarium", "Paper Peaks", "Moon Pool", "City Grid", "Prism", "Botanical", "Tide Chart", "Nordic Clay", "Signal Ring", "Parcel Lab", "Rail Station", "Arcade Alley", "Enamel Sign", "Vinyl Club", "Polaroid", "Workshop", "Nixie Tube", "Post Office", "Space Age", "Luggage Tag", "Launch Pad", "Curious Fox", "Harbour Crane", "Jack in the Box", "Night Train", "Sorting Robot", "Magic Hat", "Garden Swing", "Deep Dive", "Balloon Ride", "Morgenruten", "Byruten", "Klaptavlen", "Svævebanen", "Baglæsseren", "Fraktionsbåndet", "Varevognen", "Tipladet"];
+const retiredTrash={"Kerbside": "Baglæsseren", "Night Loader": "Byruten", "Dockside": "Svævebanen", "Paper Press": "Klaptavlen", "Bottle Line": "Fraktionsbåndet", "Urban Sweeper": "Varevognen", "Timber Yard": "Varevognen", "Skip Express": "Tipladet", "Canal Cleanup": "Morgenruten", "Depot Shift": "Byruten"};
 const mixKeys=[...PULSE.keys(),'icons','clock','palette','wall'];
 const opacityKeys=['wallOpacity','cardOpacity','tileOpacity','accentOpacity','detailOpacity'];
 const presetFor=id=>PRESETS.find(p=>p.id===id);
@@ -10,7 +11,7 @@ function defaultMix(){
 function validMix(m){
   return m&&shape(m,Object.keys(defaultMix()))&&hex(m.wallColor)&&
     opacityKeys.every(k=>Number.isInteger(m[k])&&m[k]>=0&&m[k]<=100)&&
-    (m.trashDesign===undefined||m.trashDesign==='follow'||trashDesigns.includes(m.trashDesign))&&
+    (m.trashDesign===undefined||m.trashDesign==='follow'||trashDesigns.includes(m.trashDesign)||Object.hasOwn(retiredTrash,m.trashDesign))&&
     mixKeys.every(k=>(k==='trashpulse-card'&&m[k]===undefined)||presetFor(m[k])||(k==='wall'?['custom','original']:['original','follow']).includes(m[k]));
 }
 const alpha=(hexColor,n)=>n===100?hexColor:hexColor+Math.round(255*n/100).toString(16).padStart(2,'0');
