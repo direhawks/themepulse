@@ -9,7 +9,7 @@ function appSurface(p,type){
   const accentText=`color-mix(in srgb,${accent} 75%,${ink})`;
   if(type==='trashpulse-card')return `
     ha-card{background:${bg}!important}
-    section button{--base:${tile}!important;--fg:${ink}!important;box-shadow:${trim}}
+    section button:not(.custom-bg){--base:${tile}!important;--fg:${ink}!important;box-shadow:${trim}}
     section button small{color:${ink}}`;
   if(type==='weatherpulse-card')return `
     ha-card,.future{background:${band}!important;color:${ink}!important}
