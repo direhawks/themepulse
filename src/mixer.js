@@ -1,6 +1,6 @@
 function mixEditor(form,initial,base,colors){
   const m={...defaultMix(),...initial};
-  if(Object.hasOwn(retiredTrash,m.trashDesign))m.trashDesign=retiredTrash[m.trashDesign];
+
   const options=PRESETS.map(p=>`<option value="${p.id}">${p.id} · ${clean(p.name)}</option>`).join('');
   const select=(key,label,first)=>`<label class="mixRow"><span>${label}</span>
     <select data-part="${key}">${first}${options}</select></label>`;
@@ -18,7 +18,7 @@ function mixEditor(form,initial,base,colors){
     <p>Vælg en stil pr. app. Original fritager kortet for fælles farver og opacitet.</p>
     ${[...PULSE].map(([key,title])=>select(key,title,follow(start?'Basis · '+start.name:'Basis · HA')+original)).join('')}
     <label class="mixRow"><span>TrashPulse · design</span>
-      <select data-part="trashDesign">${follow('Fra kortet')}${trashDesigns.map(n=>`<option>${n}</option>`).join('')}</select></label>
+      <select data-part="trashDesign">${follow('Fra kortet')}</select></label>
     <div class="mixSection">HomePulse</div>
     ${select('icons','Ikoner',follow('Følg HomePulse')+original)}
     ${select('clock','Ur',follow('Følg HomePulse')+original)}
@@ -32,7 +32,24 @@ function mixEditor(form,initial,base,colors){
     <p>0 % er gennemsigtig. 100 % er dækkende. Tekst og ikoner påvirkes ikke af kortets opacitet.</p>
     ${opacityKeys.slice(1).map(range).join('')}`;
   const fields=Object.fromEntries([...form.querySelectorAll('[data-part]')].map(el=>[el.dataset.part,el]));
-  for(const [k,el] of Object.entries(fields))el.value=m[k];
+  const dropdown=fields.trashDesign;
+  function refreshDesigns(value){
+    const selected=resolveTrash(value);
+    const names=trashDesigns();
+    if(safeTrashName(selected)&&selected!=='follow'&&!names.includes(selected))names.push(selected);
+    dropdown.replaceChildren(new Option('Fra kortet','follow'),...names.map(n=>new Option(n,n)));
+    dropdown.value=selected;
+  }
+  for(const [k,el] of Object.entries(fields))if(k!=='trashDesign')el.value=m[k];
+  refreshDesigns(m.trashDesign);
+  if(!customElements.get('trashpulse-card')){
+    const ref=new WeakRef(dropdown);
+    customElements.whenDefined('trashpulse-card').then(()=>{
+      const field=ref.deref();
+      if(field?.isConnected)field.dispatchEvent(new Event('designs-ready'));
+    });
+    dropdown.addEventListener('designs-ready',()=>refreshDesigns(dropdown.value),{once:true});
+  }
   const read=()=>Object.fromEntries(Object.entries(fields).map(([k,el])=>[k,el.type==='range'?el.valueAsNumber:el.value]));
   const update=()=>{
     const mix=read();
