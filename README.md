@@ -44,3 +44,4 @@ Open **Ydeevne** in the theme menu. Balanced (default) caps continuous CSS effec
 
 
 Select a TrashPulse design in the profile mixer and adjust its frame rate under **Ydeevne**. Requires TrashPulse 1.1.0 or later.
+The ten collection scenes require TrashPulse 1.2.0. Local theme backgrounds take precedence over the shared tile colour.

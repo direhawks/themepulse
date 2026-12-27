@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+
+Select ten new animated TrashPulse scenes in the mixer. Preserve local tile colour overrides.
+
 ## 1.7.0
 
 Add TrashPulse to the profile mixer and frame clock. Existing profiles keep their original defaults.

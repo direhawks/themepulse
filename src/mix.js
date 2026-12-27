@@ -1,5 +1,5 @@
 // A mix only contains preset IDs and presentation values. No CSS from storage.
-const trashDesigns=["Terrarium", "Paper Peaks", "Moon Pool", "City Grid", "Prism", "Botanical", "Tide Chart", "Nordic Clay", "Signal Ring", "Parcel Lab", "Rail Station", "Arcade Alley", "Enamel Sign", "Vinyl Club", "Polaroid", "Workshop", "Nixie Tube", "Post Office", "Space Age", "Luggage Tag", "Launch Pad", "Curious Fox", "Harbour Crane", "Jack in the Box", "Night Train", "Sorting Robot", "Magic Hat", "Garden Swing", "Deep Dive", "Balloon Ride"];
+const trashDesigns=["Terrarium", "Paper Peaks", "Moon Pool", "City Grid", "Prism", "Botanical", "Tide Chart", "Nordic Clay", "Signal Ring", "Parcel Lab", "Rail Station", "Arcade Alley", "Enamel Sign", "Vinyl Club", "Polaroid", "Workshop", "Nixie Tube", "Post Office", "Space Age", "Luggage Tag", "Launch Pad", "Curious Fox", "Harbour Crane", "Jack in the Box", "Night Train", "Sorting Robot", "Magic Hat", "Garden Swing", "Deep Dive", "Balloon Ride", "Kerbside", "Night Loader", "Dockside", "Paper Press", "Bottle Line", "Urban Sweeper", "Timber Yard", "Skip Express", "Canal Cleanup", "Depot Shift"];
 const mixKeys=[...PULSE.keys(),'icons','clock','palette','wall'];
 const opacityKeys=['wallOpacity','cardOpacity','tileOpacity','accentOpacity','detailOpacity'];
 const presetFor=id=>PRESETS.find(p=>p.id===id);
