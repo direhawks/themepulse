@@ -304,7 +304,10 @@ class ThemeCatalog {
     for(const [card,r] of this.records){
       if(editing||this.pack.active==='original'){this.reset(card,r);continue}
       const saved=profile.mix?.[card.localName]==='original'?null:snapshot?.[r.key];
-      const next=saved?restoreVisual(r.live,saved):r.live;
+      let next=saved?restoreVisual(r.live,saved):r.live;
+      if(card.localName==='trashpulse-card'&&profile.mix?.[card.localName]!=='original'&&trashDesigns.includes(profile.mix?.trashDesign)){
+        next={...next,theme:profile.mix.trashDesign};
+      }
       if(!sameReference(visual(next),visual(r.last))){
         card.setConfig(next);r.last=configOf(card);
       }
@@ -350,3 +353,4 @@ function catalogFor(anchor,ha){
   selectorOwners.set(anchor,cat);
   return cat;
 }
+

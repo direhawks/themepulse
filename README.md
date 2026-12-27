@@ -1,6 +1,6 @@
 # ThemePulse
 
-Select, mix and save styles for a three-column Home Assistant Masonry dashboard from HomePulse or a standalone button. ThemePulse recognizes HomePulse, WeatherPulse, AutoPulse, ClimatePulse and EcoPulse, including cards in stacks. Your existing layout and controls stay in place.
+Select, mix and save styles for a three-column Home Assistant Masonry dashboard from HomePulse or a standalone button. ThemePulse recognizes HomePulse, WeatherPulse, AutoPulse, ClimatePulse, EcoPulse and TrashPulse, including cards in stacks. Your existing layout and controls stay in place.
 
 <img src="assets/selector.png" width="410" alt="ThemePulse selector with a fictional selection and the profile mixer button">
 
@@ -40,4 +40,7 @@ Run `node scripts/build.mjs` to build the HACS module and an offline dashboard w
 
 Open **Ydeevne** in the theme menu. Balanced (default) caps continuous CSS effects at 30 FPS. Choose Original for native timing or pause individual card types for comparison. Settings stay in this browser and do not change dashboard YAML. Local GIF icons can be frozen separately. Install WeatherPulse 1.3.0 and ClimatePulse 1.4.0 or later for canvas pacing. Live camera streams and media players are outside these controls.
 
-**Brugerdefineret** remembers independent limits for each card type (Original, static or 5–60 FPS, plus 90 and 120 FPS for EcoPulse on compatible displays). Suggested limits are 30 for EcoPulse, 25 for WeatherPulse and 15 for the rest. Weather scenes and humidity waves retain their native ceilings of 25 and 20 FPS. Switching profiles keeps your custom limits.
+**Brugerdefineret** remembers independent limits for each card type (Original, static or 5–60 FPS, plus 90 and 120 FPS for EcoPulse and TrashPulse on compatible displays). Suggested limits are 30 for EcoPulse, 25 for WeatherPulse and 15 for the rest. Weather scenes and humidity waves retain their native ceilings of 25 and 20 FPS. Switching profiles keeps your custom limits.
+
+
+Select a TrashPulse design in the profile mixer and adjust its frame rate under **Ydeevne**. Requires TrashPulse 1.1.0 or later.
