@@ -10,6 +10,7 @@ function visualField(k,v){
   if(/^(icon|icon_source|icon_on|icon_off)$/.test(k)&&typeof v==='string')
     return /^(?:[\w-]+:[\w-]+|\/(?:local|affalddk\/img)\/[\w./ %+-]+\.(?:png|webp|gif|svg|jpe?g))$/i.test(v)&&!v.includes('..');
   if(/^(?:motion|animations|show_card_border|show_border)$/.test(k))return typeof v==='boolean';
+  if(k==='theme'&&safeTrashName(v))return true;
   if(/^(?:theme|strip_theme|font)$/.test(k))return typeof v==='string'&&/^[\wæøåÆØÅ -]{1,48}$/.test(v);
   return /(?:opacity|radius)$|^animation$/.test(k)&&Number.isFinite(v)&&v>=0&&v<=100;
 }
@@ -305,8 +306,8 @@ class ThemeCatalog {
       if(editing||this.pack.active==='original'){this.reset(card,r);continue}
       const saved=profile.mix?.[card.localName]==='original'?null:snapshot?.[r.key];
       let next=saved?restoreVisual(r.live,saved):r.live;
-      const design=Object.hasOwn(retiredTrash,profile.mix?.trashDesign)?retiredTrash[profile.mix.trashDesign]:profile.mix?.trashDesign;
-      if(card.localName==='trashpulse-card'&&profile.mix?.[card.localName]!=='original'&&trashDesigns.includes(design)){
+      const design=card.localName==='trashpulse-card'?resolveTrash(profile.mix?.trashDesign):null;
+      if(card.localName==='trashpulse-card'&&profile.mix?.[card.localName]!=='original'&&design&&trashDesigns().includes(design)){
         next={...next,theme:design};
       }
       if(!sameReference(visual(next),visual(r.last))){

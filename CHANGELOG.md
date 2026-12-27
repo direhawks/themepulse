@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1
+
+Discover the TrashPulse catalogue at runtime, keep a fallback and preserve selections during deferred loading.
+
 ## 1.9.0
 
 Update TrashPulse designs and migrate retired collection presets without invalidating saved profiles.
