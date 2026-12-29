@@ -81,6 +81,7 @@ class Sync(unittest.TestCase):
 
     def measure(self, p):
         p.locator("#launcher").tap()
+        p.locator("[data-do=settings]").tap()
         p.locator("[data-do=measure]").tap()
         p.locator(".hero").wait_for()
         report = p.locator("themepulse-card").evaluate("el => el.report")
@@ -106,6 +107,7 @@ class Sync(unittest.TestCase):
 
         mac = self.client()
         mac.locator("#launcher").click()
+        mac.locator("[data-do=settings]").click()
         mac.locator("[data-do=stored]").click()
         expect(mac.locator("#tp-title")).to_contain_text("Hentet fra HA")
         expect(mac.locator(".hero")).to_contain_text(f'{report["maxHeight"]} px')
@@ -124,6 +126,7 @@ class Sync(unittest.TestCase):
 
         other = self.client("other-user")
         other.locator("#launcher").click()
+        other.locator("[data-do=settings]").click()
         other.locator("[data-do=stored]").click()
         expect(other.locator("#tp-title")).to_contain_text("Ingen måling på HA")
         expect(other.locator(".hero, [data-do=file]")).to_have_count(0)
@@ -153,6 +156,7 @@ class Sync(unittest.TestCase):
         self.data[USER] = dict(report, entity="sensor.private-meter")
         mac = self.client()
         mac.locator("#launcher").click()
+        mac.locator("[data-do=settings]").click()
         for fault in ("offline", None):
             self.fault = fault
             mac.locator("[data-do=stored]").click()
@@ -170,6 +174,7 @@ class Sync(unittest.TestCase):
         card = desktop.locator("themepulse-card")
         card.evaluate("""(el,r) => localStorage.setItem(el.key("reference"),JSON.stringify(r))""", report)
         desktop.locator("#launcher").click()
+        desktop.locator("[data-do=settings]").click()
         desktop.locator("[data-do=legacy]").click()
         expect(desktop.locator("#tp-title")).to_contain_text("Lokal måling")
         self.assertEqual(self.calls, [])
@@ -178,6 +183,7 @@ class Sync(unittest.TestCase):
         self.assertEqual(self.data, {USER: report})
         desktop.locator("[data-do=done]").click()
         desktop.locator("#launcher").click()
+        desktop.locator("[data-do=settings]").click()
         desktop.locator("[data-do=legacy]").click()
         desktop.locator("[data-do=store]").click()
         expect(desktop.locator("#tp-title")).to_contain_text("Gemt på HA")
@@ -209,6 +215,7 @@ class Sync(unittest.TestCase):
         p.wait_for_function("() => typeof window.finishRead === 'function'")
         p.locator("[data-do=menu]").tap()
         p.evaluate("() => window.finishRead({value:null})")
+        p.locator("[data-do=settings]").click()
         expect(p.locator("[data-do=stored]")).to_be_visible()
         self.assertEqual(self.calls, [])
 

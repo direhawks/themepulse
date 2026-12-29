@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+
+Add a responsive car gallery with one-tap selection. Remove the theme mixer and preserve existing saved profiles. Move editor preview sync, calibration and saved measurements to the settings gear. Replace the twelve built-in presets and their artwork. Sort both pickers by name and retain stored preset references.
+
 ## 1.9.1
 
 Discover the TrashPulse catalogue at runtime, keep a fallback and preserve selections during deferred loading.

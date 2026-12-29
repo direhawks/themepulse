@@ -1,13 +1,17 @@
 {
   "id": "64",
-  "name": "Petrol",
-  "bg": "#19282b",
-  "panel": "#142124",
-  "accent": "#77dbcf",
-  "alt": "#89d2da",
-  "ink": "#f3f5f7",
-  "bad": "#ff9994",
-  "ok": "#77dbcf",
-  "r": "13px",
-  "s": "9px"
+  "name": "Cyberpunk",
+  "bg": "#0d0a11",
+  "panel": "#19151d",
+  "tile": "#241e29",
+  "ink": "#fff7ea",
+  "muted": "#d1bece",
+  "accent": "#ffda31",
+  "alt": "#ff51bf",
+  "bad": "#ff9393",
+  "ok": "#71eba9",
+  "r": "2px",
+  "s": "1px",
+  "pixel": false,
+  "motion": "echo"
 }

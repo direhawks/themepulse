@@ -21,6 +21,8 @@ dialog::backdrop{background:rgba(4,11,18,.58);backdrop-filter:blur(4px)}
 .head{padding:14px 16px 14px 21px;border-bottom:1px solid var(--tp-line);background:var(--tp-base);position:sticky;top:0;gap:12px;z-index:2}
 .title{justify-content:flex-start;gap:10px;font-size:18px;font-weight:600;letter-spacing:-.3px}
 .title svg,.option>svg:first-child{color:var(--tp-mint)}
+.head .gear{margin-left:auto;background:transparent;color:var(--tp-sub);width:44px;height:44px;flex:none;padding:0}
+.head .gear:hover,.head .gear:focus-visible{color:var(--tp-mint);background:var(--tp-line)}
 .close,.back{width:42px;padding:0;flex:none;background:transparent;color:var(--tp-sub)}
 .head .back{margin-left:-11px;width:34px}
 .main{padding:18px 21px 20px}
@@ -107,25 +109,27 @@ dialog.move{border:0;border-radius:0;max-height:none;max-width:none;width:var(--
 #personal button{margin-top:15px;width:100%}
 @media(max-width:415px){.choice{font-size:12px;padding:5px;gap:5px}.choice i{width:15px;height:20px}.tools{grid-template-columns:1fr}}
 #themes .legend,#themes+.legend{margin:18px 0 9px;font-weight:600;color:var(--tp-sub)}
-.mixSection{font-weight:650;margin:15px 0 7px;color:var(--tp-mint)}
-.mixRow,.mixRange{display:grid;align-items:center;gap:8px;grid-template-columns: minmax(0,1fr) minmax(0,1.35fr);margin:7px 0}
-.mixRange{grid-template-columns: minmax(75px,1fr) minmax(0,1.5fr) 46px;min-height:40px}
-.mixRange output{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
-.mixRow select,.mixRow input{width:100%;font:inherit;border:1px solid var(--tp-line);border-radius:10px;background:var(--tp-soft);color:inherit;min-height:44px;padding:5px 8px}
-.mixRow select:disabled{opacity:.55}
 #personal input{accent-color:var(--tp-mint)}
-#personal input[type=range]{width:100%;min-width:0;height:36px;margin:0}
-.mixPreview{position:sticky;top:72px;z-index:1;margin:10px 0;padding:12px;background:#283545;border-radius:14px;box-shadow:0 4px 12px #0004}
-.mixPreview div{display:flex;align-items:center;padding:10px 12px;border-radius:9px;gap:12px}
-.mixPreview i{flex:1;height:9px;border-radius:10px}
-.mixPreview strong{padding:5px;border-radius:5px}
 #personal p{font-size:13px}
 #personal button{min-height:48px}
-@media(max-height:550px){.mixPreview{position:static}}
-@media(max-width:405px){.mixRow,.mixPreview{font-size:12px}.mixPreview div{gap:6px}}
 #motion select{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--tp-line);border-radius:10px;font:inherit;color:inherit;background:var(--tp-soft)}
 #motion .legend{margin:20px 0 4px;color:var(--tp-mint)}
 .motion-row{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-bottom:1px solid var(--tp-line);cursor:pointer}
 .motion-row input{width:20px;height:20px;accent-color:var(--tp-mint)}
 #motion .motion-row select{width:46%;min-width:0;margin:4px 0;padding:10px 6px}
 #motion select:focus-visible{outline:2px solid var(--tp-mint);outline-offset:1px}
+.option+.legend{margin:18px 0 8px;font-weight:600;color:var(--tp-mint)}
+dialog:has(#themes){width:min(820px,calc(var(--tp-w) - 24px));container-type:inline-size}
+.gallery-top{align-items:center;margin-bottom:14px;grid-template-columns:1fr auto}
+.gallery-top small{color:var(--tp-sub);max-width:40cqw;overflow-wrap:anywhere}
+.gallery-top button{justify-content:center}
+.gallery-top svg{display:none}
+.gallery{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.gallery .choice{isolation:isolate;position:relative;overflow:hidden;padding:10px;height:clamp(74px,13.4cqw,108px);align-items:flex-end;color:white;font-size:14px;text-shadow:0 1px 3px #000;gap:3px}
+.gallery img,.gallery button:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.gallery button:before{content:'';background:linear-gradient(transparent 30%,#040812ed);z-index:-1}
+.gallery .choice[aria-pressed=true]{outline:2px solid var(--tp-mint);outline-offset:-2px}
+.gallery svg{color:var(--tp-mint);flex:none}
+.gallery-footer{border-top:1px solid var(--tp-line);margin-top:16px;padding-top:14px}
+@container(max-width:670px){.gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gallery .choice{font-size:12px;padding:6px}}
+@container(max-width:440px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.gallery-footer button{font-size:12px;padding:4px}}

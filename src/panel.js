@@ -1,4 +1,5 @@
 const glyphs = {
+  settings:'M10 2h4l.6 2.5 2 .9 2.3-1.3 2.1 3.5-1.9 1.8.2 2.5 2.2 1.4-1.2 3.9-2.7-.1-1.6 1.6-.1 2.5H8.1L8 18.7l-1.6-1.6-2.7.1-1.2-3.9 2.2-1.4.2-2.5L3 7.6l2.1-3.5 2.3 1.3 2-.9ZM15.5 12a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0Z',
   pulse:'M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4M15 21h4a2 2 0 0 0 2-2v-4M2 12h6l2.8-5.3L14 17l2.5-5H22',
   cross:'M6 6l12 12M6 18L18 6', next:'M9 5l7 7-7 7', back:'M15 5l-7 7 7 7',
   move:'M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3',
@@ -232,9 +233,10 @@ class ThemePulseCard extends HTMLElement {
     this.place(this.point);
     if(this.isConnected)this.button.focus({preventScroll:true});
   }
-  present(title,markup,back=true) {
+  present(title,markup,back=true,settings=false) {
     this.panel.className='';
     this.panel.innerHTML=`<div class="head"><div class="title" id="tp-title">${back?'<button type="button" class="back" data-do="menu" aria-label="Tilbage">'+svg('back')+'</button>':svg('pulse',24)}${title}</div>
+      ${settings?`<button type="button" data-do="settings" class="gear" aria-label="Indstillinger" title="Indstillinger">${svg('settings',19)}</button>`:''}
       <button type="button" data-do="close" class="close" aria-label="Luk">${svg('cross')}</button></div>
       <div class="main">${markup}<p id="status" role="status" aria-live="polite"></p></div>`;
     this.panel.scrollTop=0;
@@ -268,17 +270,23 @@ class ThemePulseCard extends HTMLElement {
       this.present('ThemePulse','<p>Placér knappen som det sidste selvstændige kort i din Masonry-visning. Luk redigering, før du kalibrerer.</p>',false);
       return;
     }
-    const saved=this.legacy();
     this.present('Vælg tema',`<div id="themes">Original</div>
-      ${option("performance","Ydeevne","Animationsprofil og test af kort på denne enhed","pulse")}
-      ${this.source()!=='demo'?option('preview','Synkroniser dashboard-preview',previewEnabled?'Til · klik for at slå fra':'Fra · klik for at slå til','layout'):''}
-      <div class="legend"><span>Kalibrering</span></div>
-      ${option('measure','Kalibrér dashboard','Mål kolonner, kort og ledig plads','pulse')}
-      ${option('stored','Hent fra HA','Åbn den seneste måling, du har gemt på HA','save')}
-      ${saved?option('legacy','Tidligere lokal måling',fmt(saved.maxHeight)+' px · '+dateLabel(saved.time),'clock'):''}
+      <div class="picks gallery-footer">
+        <button id="saveTheme" disabled>＋ Gem som nyt tema</button>
+        ${action('performance','Ydeevne')}</div>
       ${this.homeAnchor?'':option('move','Flyt knappen','Placeringen gælder kun på denne enhed','move')+
-        '<p class="caption">Hold knappen inde for at måle direkte.</p>'}`,false);
+        '<p class="caption">Hold knappen inde for at måle direkte.</p>'}`,false,true);
     if(this.source()!=='demo')showChooser(this);
+  }
+  settingsMenu(){
+    const saved=this.legacy();
+    this.present('Indstillinger',`
+      ${this.source()!=='demo'?option('preview','Synkroniser dashboard-preview',(previewEnabled?'Til':'Fra')+' · Vis dashboardets baggrund, farver og kortbredde i editoren. Tryk for at skifte på denne enhed.','layout'):''}
+      <div class="legend"><span>Kalibrering</span></div>
+      ${option('measure','Kalibrér dashboard','Mål kort, kolonner og ledig plads på tabletten i fuldskærm. Vælg derefter Gem på HA.','pulse')}
+      ${option('stored','Hent fra HA','Åbn din senest gemte måling. På din Mac kan du hente den som JSON med samme HA-bruger.','save')}
+      ${saved?option('legacy','Tidligere lokal måling',fmt(saved.maxHeight)+' px · '+dateLabel(saved.time),'clock'):''}
+    `);
   }
   performanceMenu(){
     const clock=catalogFor(this.homeAnchor||this,this.ha)?.motion;
@@ -390,7 +398,7 @@ class ThemePulseCard extends HTMLElement {
     const heading=({new:'Kalibrering',saved:'Gemt på HA',loaded:'Hentet fra HA',legacy:'Lokal måling'})[origin]+(r.source==='demo'?' · Testkort':'');
     const caption={
       new:'Gem målingen i Home Assistant, og hent den med samme bruger på en anden enhed.',
-      saved:'Åbn ThemePulse på din Mac med samme HA-bruger, og vælg Hent fra HA.',
+      saved:'Åbn ThemePulse på din Mac med samme HA-bruger, og vælg Indstillinger → Hent fra HA.',
       loaded:'Vælg JSON-fil for at hente den oprindelige måling på denne enhed.',
       legacy:'Denne måling ligger i browseren. Vælg Gem på HA for at overføre den til din HA-bruger.'
     }[origin];
@@ -507,7 +515,8 @@ class ThemePulseCard extends HTMLElement {
     switch(command){
       case 'menu':this.menu();break;
       case 'performance':this.performanceMenu();break;
-      case 'preview':togglePreview();this.menu();break;
+      case 'settings':this.settingsMenu();break;
+      case 'preview':togglePreview();this.settingsMenu();this.panel.querySelector('[data-do=preview]').focus();break;
       case 'close':case 'cancel':case 'done':this.panel.close();break;
       case 'measure':this.measure();break;
       case 'move':this.move();break;
