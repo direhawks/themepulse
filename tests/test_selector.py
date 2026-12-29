@@ -41,9 +41,9 @@ class Selector(unittest.TestCase):
 
             def choose(key):
                 menu()
-                names = p.locator('dialog[open] .gallery .choice span')
-                expect(p.locator("dialog[open] .gallery img")).to_have_count(12)
-                p.locator("dialog[open] .gallery img").evaluate_all("imgs => Promise.all(imgs.map(img => img.decode()))")
+                names = p.locator('dialog[open] .builtins .choice span')
+                expect(p.locator("dialog[open] .builtins img")).to_have_count(12)
+                p.locator("dialog[open] .builtins img").evaluate_all("imgs => Promise.all(imgs.map(img => img.decode()))")
                 expect(names.last).to_have_text("SpongeBob")
                 self.assertEqual(names.all_text_contents()[-12:], [
                     "Bloody Gore", "Commodore 64", "CRT Green", "Cyberpunk", "Deep Sea",
@@ -53,6 +53,10 @@ class Selector(unittest.TestCase):
                 p.locator('dialog[open] [data-pick="' + key + '"]').press("Enter")
                 expect(p.locator("dialog[open]")).to_have_count(0)
 
+            p.evaluate("""() => {
+              anchor.style.cssText='display:block;width:300px;height:180px;background:#224466';
+              anchor.shadowRoot.innerHTML='<div style="background:#ffaa00;height:85px">Dashboard</div>';
+            }""")
             choose("72")
             self.assertTrue(p.evaluate("anchor.active"))
             self.assertNotIn("private", p.evaluate("JSON.stringify(saved)"))
@@ -66,6 +70,14 @@ class Selector(unittest.TestCase):
             self.assertEqual(p.evaluate("saved.custom[0].base"), "72")
             self.assertNotIn("mix", p.evaluate("saved.custom[0]"))
             wall = p.locator("hui-masonry-view")
+            menu()
+            p.locator('.personal img').evaluate('img => img.decode()')
+            self.assertEqual(p.locator('.personal img').evaluate('img=>img.naturalWidth'),320)
+            before = p.evaluate("saved.custom[0].thumbnail")
+            p.evaluate("anchor.style.background='#336622'")
+            p.locator('#refreshImage').click()
+            expect(p.locator('dialog[open]')).to_have_count(0)
+            self.assertNotEqual(before, p.evaluate("saved.custom[0].thumbnail"))
             menu()
             p.locator("dialog[open] #editTheme").click()
             expect(p.locator("[data-part]")).to_have_count(0)
@@ -110,6 +122,19 @@ class Selector(unittest.TestCase):
             self.assertEqual(p.evaluate("anchor.cfg.background_color"), "#234567")
             self.assertEqual(p.evaluate("anchor.cfg.groups[0].items[0].tap_action.data.color"), "#cccccc")
             self.assertEqual(p.evaluate("saved.custom.length"), 2)
+            menu()
+            expect(p.locator('.personal .remove')).to_have_count(2)
+            p.locator('.remove').first.click()
+            p.get_by_text('Annuller', exact=True).click()
+            expect(p.locator('.personal .remove')).to_have_count(2)
+            p.locator('.remove').first.click()
+            p.locator('#confirmDelete').click()
+            p.wait_for_function("saved.custom.length===1 && saved.active==='original'")
+            choose(p.evaluate("saved.custom[0].id"))
+            menu()
+            p.locator('.remove').click()
+            p.locator('#confirmDelete').click()
+            p.wait_for_function("!saved.custom.length && !anchor.active && saved.active==='original'")
             browser.close()
 
     def test_artwork_for_configured_images_and_states(self):

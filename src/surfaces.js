@@ -39,11 +39,20 @@ function appSurface(p,type){
     ${p.icons?weatherSprites(p):''}`;
   if(type==='autopulse-card')return `
     .ap{--battery:${accent}!important;--distance:${alt}!important;background:${band}!important}
-    ${p.car?`.ap .vehicle:has(img,.fallback){background:url("${p.car}") center/contain no-repeat!important;image-rendering:${pixel?'pixelated':'auto'}}
+    ${p.car?`
+    .ap{--tp-car:url("${p.car}")}
+    .ap :is(.free-stage,.stage):has(.vehicle){isolation:isolate;background:${bg}!important}
+    .ap :is(.free-stage,.stage):has(.vehicle)::before{
+      content:"";position:absolute;inset:0!important;z-index:-1;pointer-events:none;opacity:1!important;
+      background:var(--tp-car) center 55%/cover no-repeat!important;image-rendering:${pixel?'pixelated':'auto'}}
+    .ap:has(.vehicle) :is(.scene,.vista){display:none!important}
+    .ap .vehicle{opacity:0!important}
+    .ap:not(:has(.free-stage,.stage)) .vehicle{opacity:1!important;background:var(--tp-car) center/contain no-repeat}
     .ap .vehicle :is(img,.fallback){opacity:0!important}
+    .ap .free-stage .free-object:not(.free-car){text-shadow:0 1px 4px #000,0 0 6px #000}
     @media(prefers-reduced-motion:no-preference){
       @keyframes tpDrive{50%{filter:brightness(1.14) saturate(1.12)}}
-      .ap .vehicle:has(img,.fallback){animation:tpDrive ${p.motion==='beat'?'2s':'6s'} ${pixel?'steps(4)':'ease-in-out'} infinite}}`:''}
+      .ap:not(.still) :is(.free-stage,.stage):has(.vehicle)::before{animation:tpDrive ${p.motion==='beat'?'2s':'6s'} ${pixel?'steps(4)':'ease-in-out'} infinite}}`:''}
     .ap .control{background:${tile}!important;box-shadow:${trim}!important;color:${ink}!important;border-radius:${s}!important}
     .ap .control.on{background:color-mix(in srgb,${accent} 14%,${tile})!important;color:${accentText}!important}
     .ap .control .ic,.ap .charge .ico{color:${alt}!important}

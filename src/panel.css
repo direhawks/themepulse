@@ -133,3 +133,10 @@ dialog:has(#themes){width:min(820px,calc(var(--tp-w) - 24px));container-type:inl
 .gallery-footer{border-top:1px solid var(--tp-line);margin-top:16px;padding-top:14px}
 @container(max-width:670px){.gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gallery .choice{font-size:12px;padding:6px}}
 @container(max-width:440px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.gallery-footer button{font-size:12px;padding:4px}}
+.personal-tile{position:relative;min-width:0}
+.personal-tile .choice{width:100%}
+.personal-tile .choice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery .personal-tile .remove{position:absolute;top:3px;right:3px;min-height:36px;width:36px;height:36px;padding:0;background:#08121bee;color:#fff;border:1px solid #fff3;border-radius:11px}
+.gallery .remove:before{display:none}
+.gallery .remove svg{color:inherit;margin:0}
+.gallery .remove:hover,#confirmDelete{background:#952f3d;color:#fff}

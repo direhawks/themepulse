@@ -121,7 +121,7 @@ function checkPack(p){
     (p.original!==null&&!validSnapshot(p.original)))return false;
   const ids=new Set(['original','live',...PRESETS.map(p=>p.id)]);
   for(const t of p.custom){
-    if(!t||!/^u[a-z0-9]+$/.test(t.id)||ids.has(t.id)||!profileName(t.name)||!validSnapshot(t.snapshot)||
+    if(!t||(t.thumbnail!==undefined&&!validThumb(t.thumbnail))||!/^u[a-z0-9]+$/.test(t.id)||ids.has(t.id)||!profileName(t.name)||!validSnapshot(t.snapshot)||
        (t.mix!==undefined&&!validMix(t.mix))||
        !(t.base==='original'||PRESETS.some(x=>x.id===t.base))||
        !(t.colors===null||paletteKeys.every(k=>hex(t.colors?.[k]))))return false;
