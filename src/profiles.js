@@ -66,7 +66,7 @@ function cardKey(card,cfg){
 function clockCSS(p){
   if(!p)return '';
   return `.clock-location,.clock-location *{color:${p.alt}!important}.clock-time,.clock-date{color:${p.id==='72'?p.accent:p.ink}!important}
-    ${Number(p.id)>=72?'.clock-time{display:inline-block;vertical-align:top;line-height:1;transform:scaleX(.78);font-family:ThemePulsePixel,monospace!important;letter-spacing:-.03em}':''}`;
+    ${p.pixel?'.clock-time{display:inline-block;vertical-align:top;line-height:1;transform:scaleX(.78);font-family:ThemePulsePixel,monospace!important;letter-spacing:-.03em}':''}`;
 }
 function profileCSS(profile,type,cfg){
   const {surface,icons,clock}=cardDesign(type,profile);
@@ -75,7 +75,7 @@ function profileCSS(profile,type,cfg){
 }
 function surfaceCSS(p,type){
   if(!p)return '';
-  const retro=Number(p.id)>=72;
+  const retro=p.pixel;
   const base=`
   ha-card,.compact,.panel,.ap{
     --paper:${p.panel}!important;--base:${p.panel}!important;--top:${p.bg}!important;
@@ -106,13 +106,10 @@ function surfaceCSS(p,type){
     .tile[data-kind=light] .icon{color:${p.accent.slice(0,7)}!important}
     .tile[data-state=off] .icon{color:var(--dim)!important}
     .tile[data-kind=theme] .state{color:${p.accent}!important}
-    ${['65','69'].includes(p.id)?'.tile:not(.row){box-shadow:inset 0 -2px '+p.accent+'87}':''}
     ${retro?`.tile:not(.row,[data-kind=clock]){box-shadow:inset 0 2px ${p.ink}33,inset 0 -4px #0005}
     .tile .slider{--track-radius:1px!important}
     .tile .slider::-webkit-slider-runnable-track{background:repeating-linear-gradient(90deg,transparent 0 6px,${p.panel} 6px 8px),linear-gradient(90deg,var(--fill) var(--progress),var(--rail) var(--progress))}
-    ${p.id==='72'&&!p.override&&(!p.tile||p.tile.length===7)?'.tile:not(.row,[data-kind=clock]){background:linear-gradient(#59483c,#40372f)!important}':''}
-    ${p.id==='75'?'.tile:not([data-kind=clock]){box-shadow:inset 0 3px '+p.accent+'!important}':''}
-    ${p.id==='76'?'.slider::-webkit-slider-thumb{border-radius:50%;background:#ff6b5c;width:16px}':''}`:''}
+    `:''}
   `;
   return base+appSurface(p,type);
 }
@@ -256,6 +253,7 @@ class ThemeCatalog {
     return Object.fromEntries([...this.records].map(([card,r])=>[r.key,visual(configOf(card))]));
   }
   reset(card,r){
+    syncEco(card,null);
     if(r.sheet)card.shadowRoot.adoptedStyleSheets=card.shadowRoot.adoptedStyleSheets.filter(s=>s!==r.sheet);
     r.sheet=null;r.css='';r.pack=null;
     if(r.last!==r.live&&configOf(card)===r.last){card.setConfig(r.live);r.live=r.last=configOf(card)}
@@ -298,7 +296,7 @@ class ThemeCatalog {
     const editing=this.editing;
     this.setBackdrop(editing?'':profile.mix?backdrop(profile.mix):
       profile.paint?'linear-gradient(150deg,'+profile.paint.bg+','+profile.paint.panel+')':'');
-    if(Number(cardDesign('homepulse-card',profile).clock?.id)>=72&&!this.pixelFont){
+    if(cardDesign('homepulse-card',profile).clock?.pixel&&!this.pixelFont){
       this.pixelFont=new FontFace('ThemePulsePixel','url(data:font/ttf;base64,'+PIXEL_FONT+')');
       this.pixelFont.load().then(f=>document.fonts.add(f)).catch(()=>{});
     }
@@ -314,6 +312,7 @@ class ThemeCatalog {
         card.setConfig(next);r.last=configOf(card);
       }
       const css=r.pack===this.pack&&r.css!==undefined?r.css:profileCSS(profile,card.localName,configOf(card));
+      if(card.localName==='ecopulse-card')syncEco(card,cardDesign(card.localName,profile).surface);
       r.pack=this.pack;
       if(css&&!r.sheet){
         r.sheet=new CSSStyleSheet();

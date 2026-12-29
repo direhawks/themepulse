@@ -12,14 +12,16 @@ const presets=readdirSync('themes').filter(id=>/^\d+$/.test(id)).sort().map(id=>
   const dir='themes/'+id;
   const entry=JSON.parse(read(dir+'/theme.json'));
   if(entry.id!==id)throw Error('Incorrect theme ID');
-  for(const [key,file] of [['sky','backgrounds/auto.svg'],['mark','icons/theme.svg']])
-    entry[key]='data:image/svg+xml;base64,'+readFileSync(dir+'/media/'+file).toString('base64');
+  const image=file=>'data:image/webp;base64,'+readFileSync(dir+'/media/'+file).toString('base64');
+  entry.sky=image('backgrounds/sky.webp');
+  entry.car=image('backgrounds/car.webp');
   entry.icons={};
-  for(const file of readdirSync(dir+'/media/icons').filter(f=>f.endsWith('.svg')&&f!=='theme.svg')){
-    entry.icons[file.slice(0,-4)]='data:image/svg+xml;base64,'+readFileSync(dir+'/media/icons/'+file).toString('base64');
+  for(const file of readdirSync(dir+'/media/icons').filter(f=>f.endsWith('.webp')).sort()){
+    entry.icons[file.slice(0,-5)]=image('icons/'+file);
   }
+  if(Object.keys(entry.icons).length!==43||!entry.icons.theme)throw Error('Incomplete artwork '+id);
   return entry;
-});
+}).sort((a,b)=>a.name.localeCompare(b.name,'da',{sensitivity:'base'}));
 const font=readFileSync('themes/72/media/fonts/PulseGrid400.ttf').toString('base64');
 const panel=read('src/panel.js').replace('/* THEMEPULSE_CSS */',()=>read('src/panel.css'));
 const bundle=`// ThemePulse ${version} • Masonry calibration for Home Assistant
@@ -40,7 +42,6 @@ ${read('src/surfaces.js')}
 ${read('src/motion.js')}
 ${read('src/preview.js')}
 ${read('src/profiles.js')}
-${read('src/mixer.js')}
 ${read('src/selector.js')}
 ${panel}
 

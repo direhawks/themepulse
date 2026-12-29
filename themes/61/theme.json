@@ -1,13 +1,17 @@
 {
   "id": "61",
-  "name": "Klassisk",
-  "bg": "#25272c",
-  "panel": "#1b2025",
-  "accent": "#f5bb58",
-  "alt": "#8ccffc",
-  "ink": "#f3f5f7",
-  "bad": "#ff9994",
-  "ok": "#85deb3",
-  "r": "13px",
-  "s": "9px"
+  "name": "Northern Lights",
+  "bg": "#031113",
+  "panel": "#0b2228",
+  "tile": "#103239",
+  "ink": "#effffb",
+  "muted": "#b4d5d9",
+  "accent": "#73f3cd",
+  "alt": "#90c5ff",
+  "bad": "#ff9393",
+  "ok": "#71eba9",
+  "r": "20px",
+  "s": "14px",
+  "pixel": false,
+  "motion": "float"
 }

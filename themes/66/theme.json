@@ -1,13 +1,17 @@
 {
   "id": "66",
-  "name": "Havblå",
-  "bg": "#182334",
-  "panel": "#111d2b",
-  "accent": "#82bff5",
-  "alt": "#a0ccfb",
-  "ink": "#f3f5f7",
-  "bad": "#ff9994",
-  "ok": "#86dfd1",
-  "r": "12px",
-  "s": "9px"
+  "name": "Deep Sea",
+  "bg": "#010c17",
+  "panel": "#061c2b",
+  "tile": "#0b2a3c",
+  "ink": "#f0fbff",
+  "muted": "#b1d1e6",
+  "accent": "#68defd",
+  "alt": "#ffb075",
+  "bad": "#ff9393",
+  "ok": "#71eba9",
+  "r": "21px",
+  "s": "14px",
+  "pixel": false,
+  "motion": "float"
 }

@@ -1,13 +1,17 @@
 {
   "id": "69",
-  "name": "Grafit",
-  "bg": "#131416",
-  "panel": "#1e1f22",
-  "accent": "#f3c76e",
-  "alt": "#ced0d8",
-  "ink": "#f3f5f7",
-  "bad": "#ff9994",
-  "ok": "#9bdabc",
-  "r": "9px",
-  "s": "9px"
+  "name": "Neon Lights",
+  "bg": "#080518",
+  "panel": "#130c27",
+  "tile": "#211339",
+  "ink": "#fff1ff",
+  "muted": "#d2c3f6",
+  "accent": "#ff66ce",
+  "alt": "#50f6ff",
+  "bad": "#ff9393",
+  "ok": "#71eba9",
+  "r": "24px",
+  "s": "16px",
+  "pixel": false,
+  "motion": "echo"
 }

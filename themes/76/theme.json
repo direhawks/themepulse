@@ -1,13 +1,17 @@
 {
   "id": "76",
-  "name": "Joystick",
-  "bg": "#0f1319",
-  "panel": "#1f252f",
-  "accent": "#ff7c71",
-  "alt": "#82c8ff",
-  "ink": "#f8f5ed",
-  "bad": "#ff9995",
-  "ok": "#82c8ff",
-  "r": "3px",
-  "s": "2px"
+  "name": "SpongeBob",
+  "bg": "#04102a",
+  "panel": "#0b2350",
+  "tile": "#123567",
+  "ink": "#fff9e7",
+  "muted": "#beddf7",
+  "accent": "#ffd569",
+  "alt": "#56e7fb",
+  "bad": "#ff9393",
+  "ok": "#71eba9",
+  "r": "23px",
+  "s": "16px",
+  "pixel": false,
+  "motion": "pop"
 }

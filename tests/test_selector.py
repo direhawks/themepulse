@@ -37,10 +37,19 @@ class Selector(unittest.TestCase):
                 # Native dialog close events remove the previous controller asynchronously.
                 expect(p.locator("themepulse-card")).to_have_count(0)
                 p.evaluate("show()")
-                p.locator("dialog[open] #newTheme").wait_for()
+                p.locator("dialog[open] #saveTheme:enabled").wait_for()
 
             def choose(key):
                 menu()
+                names = p.locator('dialog[open] .gallery .choice span')
+                expect(p.locator("dialog[open] .gallery img")).to_have_count(12)
+                p.locator("dialog[open] .gallery img").evaluate_all("imgs => Promise.all(imgs.map(img => img.decode()))")
+                expect(names.last).to_have_text("SpongeBob")
+                self.assertEqual(names.all_text_contents()[-12:], [
+                    "Bloody Gore", "Commodore 64", "CRT Green", "Cyberpunk", "Deep Sea",
+                    "Deep Space", "Moon Theme", "Neon Lights", "Northern Lights",
+                    "Pizza Galore", "Radioactive", "SpongeBob",
+                ])
                 p.locator('dialog[open] [data-pick="' + key + '"]').press("Enter")
                 expect(p.locator("dialog[open]")).to_have_count(0)
 
@@ -49,29 +58,18 @@ class Selector(unittest.TestCase):
             self.assertNotIn("private", p.evaluate("JSON.stringify(saved)"))
             self.assertNotIn("#cccccc", p.evaluate("JSON.stringify(saved)"))
             menu()
-            p.locator("#newTheme").click()
+            expect(p.get_by_text("Bland temaer")).to_have_count(0)
+            p.locator("#saveTheme").click()
             p.locator("#themeName").fill("Aften <test>")
-            p.locator('[data-part="icons"]').select_option("75")
-            p.locator('[data-part="ecopulse-card"]').select_option("63")
-            p.locator('[data-part="climatepulse-card"]').select_option("original")
-            p.locator('[data-part="wall"]').select_option("custom")
-            p.locator('[data-part="wallColor"]').fill("#345678")
-            p.locator('[data-part="wallOpacity"]').fill("50")
-            p.locator('[data-part="tileOpacity"]').fill("0")
-            p.locator("#tint").check()
             p.locator("#personal button").click()
             p.wait_for_function("saved.custom.length===1")
             self.assertEqual(p.evaluate("saved.custom[0].base"), "72")
-            mix = p.evaluate("saved.custom[0].mix")
-            self.assertEqual(mix["icons"], "75")
-            self.assertEqual(mix["tileOpacity"], 0)
-            self.assertEqual(mix["ecopulse-card"], "63")
-            self.assertEqual(mix["climatepulse-card"], "original")
+            self.assertNotIn("mix", p.evaluate("saved.custom[0]"))
             wall = p.locator("hui-masonry-view")
-            self.assertIn("52, 86, 120", wall.evaluate("el=>el.style.backgroundImage"))
             menu()
             p.locator("dialog[open] #editTheme").click()
-            expect(p.locator('[data-part="wallOpacity"]')).to_have_value("50")
+            expect(p.locator("[data-part]")).to_have_count(0)
+            p.locator("#tint").check()
             p.locator('dialog[open] .close').click()
             p.evaluate("document.querySelector('#columns').classList.add('edit-mode')")
             p.wait_for_function("!anchor.active && saved.active==='original'")
@@ -155,7 +153,7 @@ class Selector(unittest.TestCase):
                 if key == "original":
                     self.assertTrue(all(a == "none" and opacity == "1" for a, _, opacity in icons))
                     break
-                self.assertTrue(all(a.startswith('url("data:image/svg+xml') and opacity == "0"
+                self.assertTrue(all(a.startswith(('url("data:image/svg+xml', 'url("data:image/webp')) and opacity == "0"
                                     for a, _, opacity in icons), key)
                 self.assertTrue(p.evaluate("""()=>art(2,'locked')[0]!==art(2,'unlocked')[0]
                     &&art(1,'unknown')[0]!==art(1,'unavailable')[0]
@@ -363,6 +361,9 @@ class Selector(unittest.TestCase):
                 const anchor=view.querySelector('homepulse-card');
                 customElements.get('themepulse-card').openFromHomePulse({anchor,hass:anchor.hass,action:'menu'});
             }""")
+            expect(p.locator('[data-do=preview],[data-do=measure],[data-do=stored]')).to_have_count(0)
+            p.get_by_role('button', name='Indstillinger', exact=True).press('Enter')
+            expect(p.locator('[data-do=measure]')).to_be_visible()
             p.locator('[data-do=preview]').click()
             expect(p.locator('[data-do=preview]')).to_contain_text("Fra")
             p.locator('themepulse-card dialog').press("Escape")

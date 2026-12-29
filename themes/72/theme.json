@@ -1,13 +1,17 @@
 {
   "id": "72",
-  "name": "Datassette",
-  "bg": "#211d20",
-  "panel": "#372e2e",
-  "accent": "#e4b684",
-  "alt": "#87dad7",
-  "ink": "#fff2dc",
-  "bad": "#ff9995",
-  "ok": "#87dad7",
-  "r": "3px",
-  "s": "2px"
+  "name": "Commodore 64",
+  "bg": "#0c0824",
+  "panel": "#191644",
+  "tile": "#242052",
+  "ink": "#f4ebd0",
+  "muted": "#c0bdf0",
+  "accent": "#b3a5ff",
+  "alt": "#ffd579",
+  "bad": "#ff9393",
+  "ok": "#71eba9",
+  "r": "1px",
+  "s": "1px",
+  "pixel": true,
+  "motion": "step"
 }

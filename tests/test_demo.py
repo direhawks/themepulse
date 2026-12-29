@@ -40,6 +40,7 @@ class Demo(unittest.TestCase):
 
     def measure(self):
         self.launcher.tap()
+        self.action("settings")
         self.action("measure")
         self.dialog.locator(".hero").wait_for()
         return self.card.evaluate("el => el.report")
@@ -56,6 +57,7 @@ class Demo(unittest.TestCase):
         expect(self.dialog.locator("#tp-title")).to_contain_text("Gemt")
         p.reload()
         self.launcher.tap()
+        self.action("settings")
         self.action("stored")
         self.dialog.locator(".hero").wait_for()
         # Simulate a kiosk with no clipboard access and verify both export paths.
@@ -130,6 +132,7 @@ class Demo(unittest.TestCase):
         columns.evaluate("e => e.classList.add('placing')")
         p.evaluate("() => {window.pending = columns.firstElementChild.firstElementChild; pending.remove()}")
         self.launcher.tap()
+        self.action("settings")
         self.action("measure")
         self.dialog.locator(".load").wait_for()
         columns.evaluate("e => e.classList.remove('placing')")
@@ -220,6 +223,7 @@ class Demo(unittest.TestCase):
         self.action("done")
         expect(self.card).to_have_count(0)
         self.assertTrue(p.evaluate("openPulse('menu')"))
+        self.action("settings")
         self.action("stored")
         expect(self.dialog.locator("#tp-title")).to_contain_text("Hentet fra HA")
         self.assertEqual(self.card.evaluate("el => el.report"), report)

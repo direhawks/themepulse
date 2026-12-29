@@ -4,7 +4,7 @@ const retiredTrash={"Kerbside": "Baglæsseren", "Night Loader": "Byruten", "Dock
 const mixKeys=[...PULSE.keys(),'icons','clock','palette','wall'];
 const opacityKeys=['wallOpacity','cardOpacity','tileOpacity','accentOpacity','detailOpacity'];
 const presetFor=id=>PRESETS.find(p=>p.id===id);
-// Discover designs at use time, including cards loaded after the mixer.
+// Discover designs at use time, including cards loaded after ThemePulse.
 const safeTrashName=name=>typeof name==='string'&&name.trim()===name&&/^[\p{L}\p{M}\p{N} ._&()+-]{1,64}$/u.test(name);
 function trashDesigns(){
   const names=customElements.get('trashpulse-card')?.themeNames;
@@ -44,7 +44,8 @@ function cardDesign(type,profile){
     ...(base||{id:'',s:'var(--radius,10px)',r:'var(--ha-card-border-radius,12px)'}),
     ...Object.fromEntries([...paletteKeys,'bad','ok'].map(k=>[k,tint[k]])),
     bg:alpha(tint.bg,m.cardOpacity),panel:alpha(tint.panel,m.cardOpacity),
-    tile:alpha(tint.panel,m.tileOpacity),accent:alpha(tint.accent,m.accentOpacity),
+    manualTrash:!!m.trashDesign&&m.trashDesign!=='follow',
+    tile:alpha(tint.tile||tint.panel,m.tileOpacity),accent:alpha(tint.accent,m.accentOpacity),
     alt:alpha(tint.alt,m.detailOpacity),override:!!palette
   };
   const pick=k=>m[k]==='follow'?(base||surface):presetFor(m[k]);
