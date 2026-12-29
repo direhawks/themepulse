@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.1
+
+Replace the entire AutoPulse scene when a car theme is active. Add local dashboard thumbnails, refresh and confirmed deletion to the personal gallery.
+
 ## 1.10.0
 
 Add a responsive car gallery with one-tap selection. Remove the theme mixer and preserve existing saved profiles. Move editor preview sync, calibration and saved measurements to the settings gear. Replace the twelve built-in presets and their artwork. Sort both pickers by name and retain stored preset references.

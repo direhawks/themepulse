@@ -42,6 +42,7 @@ ${read('src/surfaces.js')}
 ${read('src/motion.js')}
 ${read('src/preview.js')}
 ${read('src/profiles.js')}
+${read('src/thumbnail.js')}
 ${read('src/selector.js')}
 ${panel}
 
