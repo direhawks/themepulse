@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.2
+
+Show dashboard preview sync as a labelled on/off switch with keyboard support and an explicit state indicator.
+
 ## 1.10.1
 
 Replace the entire AutoPulse scene when a car theme is active. Add local dashboard thumbnails, refresh and confirmed deletion to the personal gallery.

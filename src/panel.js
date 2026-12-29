@@ -282,7 +282,13 @@ class ThemePulseCard extends HTMLElement {
   settingsMenu(){
     const saved=this.legacy();
     this.present('Indstillinger',`
-      ${this.source()!=='demo'?option('preview','Synkroniser dashboard-preview',(previewEnabled?'Til':'Fra')+' · Vis dashboardets baggrund, farver og kortbredde i editoren. Tryk for at skifte på denne enhed.','layout'):''}
+      ${this.source()!=='demo'?`<button type="button" class="option preview-switch" data-do="preview"
+        role="switch" aria-checked="${previewEnabled}" aria-labelledby="sync-label" aria-describedby="sync-description">
+        ${svg('layout',23)}
+        <span><strong id="sync-label">Synkroniser dashboard-preview</strong>
+          <small id="sync-description">Vis dashboardets baggrund, farver og kortbredde i editoren på denne enhed.</small></span>
+        <b aria-hidden="true">${previewEnabled?'Til':'Fra'}</b>
+      </button>`:''}
       <div class="legend"><span>Kalibrering</span></div>
       ${option('measure','Kalibrér dashboard','Mål kort, kolonner og ledig plads på tabletten i fuldskærm. Vælg derefter Gem på HA.','pulse')}
       ${option('stored','Hent fra HA','Åbn din senest gemte måling. På din Mac kan du hente den som JSON med samme HA-bruger.','save')}
@@ -517,7 +523,14 @@ class ThemePulseCard extends HTMLElement {
       case 'menu':this.menu();break;
       case 'performance':this.performanceMenu();break;
       case 'settings':this.settingsMenu();break;
-      case 'preview':togglePreview();this.settingsMenu();this.panel.querySelector('[data-do=preview]').focus();break;
+      case 'preview':{
+        const control=this.panel.querySelector('[data-do=preview]');
+        if(!control)break;
+        togglePreview();
+        control.setAttribute('aria-checked',String(previewEnabled));
+        control.querySelector('b').textContent=previewEnabled?'Til':'Fra';
+        break;
+      }
       case 'close':case 'cancel':case 'done':this.panel.close();break;
       case 'measure':this.measure();break;
       case 'move':this.move();break;
