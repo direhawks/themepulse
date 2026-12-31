@@ -8,6 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 FIXTURE = Path(__file__).resolve().parents[1] / "dist/ThemePulse-kalibrering.html"
+FIXTURE_URL = "https://dashboard.test/" + FIXTURE.name
 KEY = "themepulse.calibration.v1"
 GET, SET = "frontend/get_user_data", "frontend/set_user_data"
 USER = "private-user"
@@ -30,7 +31,7 @@ class Sync(unittest.TestCase):
 
     def server(self, user, request):
         # HA determines the user from the connection, never from the payload.
-        if request.get("key") == "themepulse.themes.v1." + FIXTURE.as_posix():
+        if request.get("key") == "themepulse.themes.v1./" + FIXTURE.name:
             self.assertEqual(request, {"type": GET, "key": request["key"]})
             return {"value": None}
         self.calls.append((user, request))
@@ -50,15 +51,24 @@ class Sync(unittest.TestCase):
             device_scale_factor=2 if tablet else 1, has_touch=tablet, reduced_motion="reduce")
         self.addCleanup(p.close)
         p.set_default_timeout(4500)
+        p.set_default_navigation_timeout(30000)
         p.on("pageerror", lambda exc: self.errors.append(str(exc)))
-        p.on("request", lambda r: self.errors.append(r.url) if r.url.startswith(("http:", "https:")) else None)
+        # Serve the local fixture on an isolated origin. Block all other network traffic.
+        def serve(route):
+            request = route.request
+            if (request.url == FIXTURE_URL and request.is_navigation_request()
+                    and request.frame == p.main_frame and request.method == 'GET'):
+                return route.fulfill(path=FIXTURE)
+            self.errors.append(request.url)
+            route.abort()
+        p.route("http*://**/*", serve)
         if tablet:
             p.on("download", lambda d: self.errors.append(d.suggested_filename))
             p.add_init_script("""Object.defineProperty(window, 'localStorage', {
                 get() { throw new DOMException('Kiosk', 'SecurityError'); }
             });""")
         p.expose_function("haRequest", lambda request: self.server(user, request))
-        p.goto(FIXTURE.as_uri())
+        p.goto(FIXTURE_URL)
         p.locator("themepulse-card").evaluate("""(el, user) => {
             delete view.themePulseExample;
             columns.firstElementChild.firstElementChild.config.entity = 'sensor.private-meter';

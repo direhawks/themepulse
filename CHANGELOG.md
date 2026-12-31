@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.3
+
+Reduce the size of embedded artwork while preserving original image dimensions and transparency.
+
 ## 1.10.2
 
 Show dashboard preview sync as a labelled on/off switch with keyboard support and an explicit state indicator.

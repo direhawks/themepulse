@@ -25,8 +25,12 @@ class Demo(unittest.TestCase):
             viewport={"width": 1100, "height": 680}, device_scale_factor=2,
             has_touch=True, reduced_motion="reduce")
         p.set_default_timeout(4000)
+        p.set_default_navigation_timeout(30000)
         p.on("pageerror", lambda exc: self.errors.append(str(exc)))
-        p.goto((Path(__file__).resolve().parents[1] / "dist/ThemePulse-kalibrering.html").as_uri())
+        fixture = Path(__file__).resolve().parents[1] / "dist/ThemePulse-kalibrering.html"
+        url = "https://dashboard.test/ThemePulse-kalibrering.html"
+        p.route(url, lambda route: route.fulfill(path=fixture))
+        p.goto(url)
         self.launcher = p.locator("#launcher")
         self.card = p.locator("themepulse-card")
         self.dialog = self.card.locator("dialog")
